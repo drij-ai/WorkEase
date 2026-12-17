@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI Resume Screening workspace for {{ job.title }} powered by spaCy & BERT NLP.">
+    <title>{{ job.title }} | AI Resume Screening (ATS) - WorkEase</title>
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --navy: #102a4c;
+            --blue: #2563eb;
+            --page: #f4f7fc;
+            --text: #172b4d;
+            --muted: #53627a;
+            --line: #e7edf5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            font-size: 14px;
+        }
+        .topbar {
+            background: linear-gradient(110deg, #102a4c, #173b66);
+            padding: 13px 0;
+            color: #fff;
+            box-shadow: 0 3px 14px rgba(16,42,76,.12);
+        }
+        .topbar-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .brand {
+            color: #fff;
+            text-decoration: none;
+            font-size: 20px;
+            font-weight: 750;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+        .btn-topbar {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-topbar:hover { background: rgba(255,255,255,0.22); color: #fff; }
+        .page-wrap { max-width: 1480px; margin: 0 auto; padding: 26px 22px; }
+        .panel-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            box-shadow: 0 5px 18px rgba(15,42,76,.05);
+        }
+        .skill-chip {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+            margin: 2px 3px 2px 0;
+        }
+        .skill-matched { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .skill-missing { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .skill-req { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+        .rank-badge {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 13px;
+            background: #eff6ff; color: #1d4ed8;
+        }
+        .upload-dropzone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 14px;
+            background: #f8fafc;
+            padding: 18px;
+            text-align: center;
+            transition: border-color .2s ease, background .2s ease;
+        }
+        .upload-dropzone:hover { border-color: #2563eb; background: #f0f6ff; }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="container-fluid px-4 topbar-inner">
+        <a href="{% url 'ats_dashboard' %}" class="brand">
+            <span class="brand-icon"><i class="bi bi-cpu-fill"></i></span>
+            <span>WorkEase <span class="fw-normal opacity-75">/ AI Resume Screening</span></span>
+        </a>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{% url 'ats_export_csv' job.id %}" class="btn-topbar">
+                <i class="bi bi-filetype-csv"></i><span>Export CSV Report</span>
+            </a>
+            <a href="{% url 'ats_dashboard' %}" class="btn-topbar">
+                <i class="bi bi-arrow-left"></i><span>All Job Postings</span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="page-wrap">
+    {% if messages %}
+        <div class="mb-3">
+            {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags|default:'info' }} alert-dismissible fade show rounded-3" role="alert">
+                    {{ msg }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Job Summary Header -->
+    <div class="panel-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div style="max-width: 820px;">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                    <h1 class="h3 fw-bold mb-0 text-dark">{{ job.title }}</h1>
+                    {% if job.is_active %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Open</span>
+                    {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary border rounded-pill">Closed</span>
+                    {% endif %}
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
+                        <i class="bi bi-stars me-1"></i>Auto-Shortlist &ge; {{ job.shortlist_threshold }}%
+                    </span>
+                </div>
+                <div class="text-muted small mb-2">
+                    <i class="bi bi-building me-1"></i>{{ job.department }}
+                    &bull; <i class="bi bi-geo-alt me-1"></i>{{ job.location }}
+                    &bull; <i class="bi bi-briefcase me-1"></i>{{ job.employment_type }}
+                    &bull; <i class="bi bi-award me-1"></i>{{ job.experience_required }}+ Years Experience
+                </div>
+                <p class="text-secondary mb-2">{{ job.description }}</p>
+                {% if job_skills %}
+                    <div>
+                        <span class="small fw-semibold text-muted me-1">Target NLP Skills:</span>
+                        {% for s in job_skills %}
+                            <span class="skill-chip skill-req">{{ s }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex flex-column gap-2 align-items-end">
+                <form method="POST" action="{% url 'ats_job_toggle' job.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if job.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %} rounded-3">
+                        {% if job.is_active %}<i class="bi bi-lock me-1"></i>Close Job{% else %}<i class="bi bi-unlock me-1"></i>Reopen Job{% endif %}
+                    </button>
+                </form>
+                <div class="d-flex gap-3 mt-1 text-end">
+                    <div>
+                        <div class="small text-muted">Screened</div>
+                        <div class="h5 fw-bold mb-0">{{ total_candidates }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Shortlisted</div>
+                        <div class="h5 fw-bold text-success mb-0">{{ shortlisted_count }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Top Fit</div>
+                        <div class="h5 fw-bold text-primary mb-0">{{ top_score }}%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Upload & Screen Resumes + Threshold Re-Score -->
+        <div class="col-lg-4">
+            <div class="panel-card p-4 mb-4">
+                <h2 class="h6 fw-bold text-dark mb-1">
+                    <i class="bi bi-cloud-arrow-up-fill text-primary me-1"></i> Upload Resumes for AI Screening
+                </h2>
+                <p class="text-muted small mb-3">
+                    Upload one or multiple resumes (.pdf, .docx, .txt) or paste resume text. spaCy + BERT immediately rank &amp; auto-shortlist candidates.
+                </p>
+
+                <form method="POST" action="{% url 'ats_upload_resumes' job.id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="upload-dropzone mb-3">
+                        <i class="bi bi-file-earmark-text fs-2 text-primary d-block mb-1"></i>
+                        <label for="resumesInput" class="form-label fw-semibold small mb-2 d-block">
+                            Select Resume File(s) (PDF, DOCX, TXT)
+                        </label>
+                        <input id="resumesInput" type="file" name="resumes" class="form-control form-control-sm" accept=".pdf,.docx,.txt,.md" multiple>
+                    </div>
+
+                    <div class="text-center text-muted small my-2">&mdash; OR PASTE RESUME TEXT &mdash;</div>
+
+                    <div class="mb-2">
+                        <input type="text" name="candidate_name" class="form-control form-control-sm" placeholder="Candidate Name (optional, auto-detected by NER)">
+                    </div>
+                    <div class="mb-3">
+                        <textarea name="resume_text" rows="5" class="form-control form-control-sm" placeholder="Paste full candidate resume / CV text here..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold rounded-3 py-2">
+                        <i class="bi bi-cpu-fill me-1"></i> Run NLP &amp; BERT Screening
+                    </button>
+                </form>
+            </div>
+
+            <div class="panel-card p-4">
+                <h2 class="h6 fw-bold text-dark mb-1">
+                    <i class="bi bi-sliders text-primary me-1"></i> Auto-Shortlist Threshold
+                </h2>
+                <p class="text-muted small mb-3">
+                    Adjust minimum percentage match required to auto-shortlist candidates and re-score the pool.
+                </p>
+                <form method="POST" action="{% url 'ats_auto_shortlist' job.id %}" class="d-flex gap-2 align-items-center">
+                    {% csrf_token %}
+                    <div class="input-group input-group-sm">
+                        <input type="number" name="shortlist_threshold" class="form-control" min="1" max="100" value="{{ job.shortlist_threshold }}">
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap fw-semibold">
+                        Re-Screen All
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Ranked Candidates Leaderboard -->
+        <div class="col-lg-8">
+            <div class="panel-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 fw-bold text-dark mb-0">Candidate Match Leaderboard</h2>
+                        <div class="small text-muted">Ranked highest-to-lowest by AI &amp; NLP compatibility score (Avg: {{ avg_score }}%)</div>
+                    </div>
+
+                    <div class="btn-group btn-group-sm flex-wrap" role="group">
+                        <a href="{% url 'ats_job_detail' job.id %}" class="btn {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">All ({{ total_candidates }})</a>
+                        <a href="{% url 'ats_job_detail' job.id %}?status=Shortlisted" class="btn {% if status_filter == 'Shortlisted' %}btn-success{% else %}btn-outline-secondary{% endif %}">Shortlisted ({{ shortlisted_count }})</a>
+                        <a href="{% url 'ats_job_detail' job.id %}?status=Interview" class="btn {% if status_filter == 'Interview' %}btn-info text-white{% else %}btn-outline-secondary{% endif %}">Interview</a>
+                        <a href="{% url 'ats_job_detail' job.id %}?status=New" class="btn {% if status_filter == 'New' %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %}">New</a>
+                        <a href="{% url 'ats_job_detail' job.id %}?status=Rejected" class="btn {% if status_filter == 'Rejected' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Rejected</a>
+                    </div>
+                </div>
+
+                {% if candidates %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for c in candidates %}
+                        <div class="border rounded-4 p-3 {% if c.status == 'Shortlisted' %}bg-success-subtle bg-opacity-10{% else %}bg-white{% endif %}" style="border-color: var(--line) !important;">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="rank-badge">#{{ forloop.counter }}</div>
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <strong class="fs-6 text-dark">{{ c.candidate_name }}</strong>
+                                            {% if c.status == 'Shortlisted' %}
+                                                <span class="badge bg-success rounded-pill"><i class="bi bi-star-fill me-1"></i>Shortlisted</span>
+                                            {% elif c.status == 'Interview' %}
+                                                <span class="badge bg-info text-dark rounded-pill">Interview</span>
+                                            {% elif c.status == 'Hired' %}
+                                                <span class="badge bg-primary rounded-pill">Hired</span>
+                                            {% elif c.status == 'Rejected' %}
+                                                <span class="badge bg-danger rounded-pill">Rejected</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary-subtle text-secondary border rounded-pill">{{ c.status }}</span>
+                                            {% endif %}
+                                            {% if c.auto_shortlisted %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" title="Automatically shortlisted by AI threshold">Auto-Shortlisted</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="small text-muted mt-1">
+                                            {% if c.candidate_email %}<i class="bi bi-envelope me-1"></i>{{ c.candidate_email }} &bull; {% endif %}
+                                            {% if c.candidate_phone %}<i class="bi bi-telephone me-1"></i>{{ c.candidate_phone }} &bull; {% endif %}
+                                            {% if c.experience_years is not None %}<i class="bi bi-clock-history me-1"></i>{{ c.experience_years }} yrs exp &bull; {% endif %}
+                                            <span class="text-secondary"><i class="bi bi-cpu me-1"></i>{{ c.nlp_engine }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="text-end" style="min-width: 170px;">
+                                    <div class="h4 fw-bold mb-0 {% if c.match_score >= 70 %}text-success{% elif c.match_score >= 45 %}text-warning{% else %}text-danger{% endif %}">
+                                        {{ c.match_score|floatformat:1 }}% Match
+                                    </div>
+                                    <div class="small text-muted">
+                                        BERT: {{ c.semantic_score|floatformat:0 }}% &bull; Skills: {{ c.skill_score|floatformat:0 }}%
+                                    </div>
+                                    <div class="progress mt-1" style="height: 7px;">
+                                        <div class="progress-bar {% if c.match_score >= 70 %}bg-success{% elif c.match_score >= 45 %}bg-warning{% else %}bg-danger{% endif %}"
+                                             role="progressbar"
+                                             style="width: {{ c.match_score }}%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="small text-secondary mt-2 mb-2">{{ c.ai_summary }}</p>
+
+                            <div class="mb-2">
+                                {% for skill in c.matched_skills %}
+                                    <span class="skill-chip skill-matched"><i class="bi bi-check2 me-1"></i>{{ skill }}</span>
+                                {% endfor %}
+                                {% for skill in c.missing_skills %}
+                                    <span class="skill-chip skill-missing"><i class="bi bi-x me-1"></i>{{ skill }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                                <div class="small text-muted">
+                                    {% if c.resume_filename %}<i class="bi bi-paperclip me-1"></i>{{ c.resume_filename }}{% endif %}
+                                    {% if c.extracted_entities.education %}
+                                        &bull; <i class="bi bi-mortarboard me-1"></i>{{ c.extracted_entities.education|join:", " }}
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#resumePreviewModal"
+                                            data-name="{{ c.candidate_name }}"
+                                            data-score="{{ c.match_score|floatformat:1 }}%"
+                                            data-summary="{{ c.ai_summary }}"
+                                            data-resume="{{ c.resume_text }}"
+                                            onclick="openResumePreview(this)">
+                                        <i class="bi bi-eye me-1"></i>Resume
+                                    </button>
+                                    <form method="POST" action="{% url 'ats_candidate_status' c.id 'Shortlisted' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Shortlist"><i class="bi bi-check-lg"></i> Shortlist</button>
+                                    </form>
+                                    <form method="POST" action="{% url 'ats_candidate_status' c.id 'Interview' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-info" title="Move to Interview"><i class="bi bi-calendar-event"></i> Interview</button>
+                                    </form>
+                                    <form method="POST" action="{% url 'ats_candidate_status' c.id 'Rejected' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Reject"><i class="bi bi-x-lg"></i></button>
+                                    </form>
+                                    <form method="POST" action="{% url 'ats_candidate_delete' c.id %}" class="d-inline" data-confirm-msg="Remove {{ c.candidate_name }}?" onsubmit="return confirm(this.dataset.confirmMsg);">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Delete"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-file-earmark-arrow-up fs-1 d-block mb-2 opacity-50"></i>
+                        <div class="fw-semibold">No candidates screened yet for this filter.</div>
+                        <div class="small">Upload PDF, DOCX, or TXT resumes on the left to automatically calculate NLP &amp; BERT match scores.</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Resume Preview Modal -->
+<div class="modal fade" id="resumePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <span id="modalCandidateName">Candidate</span>
+                    <span class="badge bg-success ms-2" id="modalMatchScore">0%</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-primary py-2 px-3 small mb-3" id="modalAiSummary"></div>
+                <h6 class="fw-bold text-muted small text-uppercase mb-2">Extracted Resume Text</h6>
+                <pre id="modalResumeText" class="bg-light border rounded-3 p-3 small mb-0" style="white-space: pre-wrap; font-family: inherit;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script>
+    function openResumePreview(btn) {
+        document.getElementById('modalCandidateName').textContent = btn.dataset.name || 'Candidate';
+        document.getElementById('modalMatchScore').textContent = (btn.dataset.score || '0%') + ' Match';
+        document.getElementById('modalAiSummary').textContent = btn.dataset.summary || '';
+        document.getElementById('modalResumeText').textContent = btn.dataset.resume || '';
+    }
+</script>
+</body>
+</html>

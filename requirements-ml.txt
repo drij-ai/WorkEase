@@ -1,0 +1,7 @@
+# Optional Full ML / Deep Learning Stack for Dedicated Docker / GPU / Self-Hosted Environments
+# Note: Vercel serverless deployments automatically use WorkEase's lightweight hybrid NLP + HuggingFace Inference API
+# layer so deployment bundle stays well under the 250 MB serverless limit.
+spacy>=3.7.0
+transformers>=4.40.0
+sentence-transformers>=3.0.0
+torch>=2.2.0

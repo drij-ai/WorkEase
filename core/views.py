@@ -27,7 +27,18 @@ from django.http import HttpResponse, Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from .forms import EmployeeForm, WorkLocationForm, PayrollForm, HolidayForm
 
-from .models import Attendance, Leave, WorkLocation, Employee, Payroll, Holiday, BiometricCredential, AttendanceRegularization
+from .models import (
+    Attendance,
+    Leave,
+    WorkLocation,
+    Employee,
+    Payroll,
+    Holiday,
+    BiometricCredential,
+    AttendanceRegularization,
+    JobPosting,
+    CandidateApplication,
+)
 from django.contrib.admin.views.decorators import staff_member_required
 
 def safe_run_migrations():
@@ -2525,3 +2536,338 @@ def payroll_export_csv(request):
         ])
 
     return response
+
+
+# ==============================================================================
+# AI-Powered Resume Screening (ATS) - NLP (spaCy & BERT)
+# ==============================================================================
+
+def create_screened_candidate(job, resume_text, filename=''):
+    """
+    Shared helper: runs NLP (spaCy & BERT) screening on resume_text against job,
+    persists CandidateApplication with match score and auto-shortlist status.
+    """
+    from decimal import Decimal
+    from .ats_engine import screen_resume_against_job
+
+    result = screen_resume_against_job(job, resume_text, filename=filename)
+    return CandidateApplication.objects.create(
+        job=job,
+        candidate_name=result['candidate_name'],
+        candidate_email=result['candidate_email'],
+        candidate_phone=result['candidate_phone'],
+        resume_filename=filename[:255] if filename else '',
+        resume_text=resume_text,
+        match_score=Decimal(str(result['match_score'])),
+        semantic_score=Decimal(str(result['semantic_score'])),
+        skill_score=Decimal(str(result['skill_score'])),
+        experience_years=(
+            Decimal(str(result['experience_years']))
+            if result['experience_years'] is not None
+            else None
+        ),
+        matched_skills=result['matched_skills'],
+        missing_skills=result['missing_skills'],
+        extracted_entities=result['extracted_entities'],
+        ai_summary=result['ai_summary'],
+        nlp_engine=result['nlp_engine'],
+        status=result['status'],
+        auto_shortlisted=result['auto_shortlisted'],
+    )
+
+
+@staff_member_required
+def ats_dashboard(request):
+    """Admin ATS hub: manage Job Postings and view AI Resume Screening metrics."""
+    from django.db.models import Avg, Count, Q
+
+    try:
+        jobs = list(
+            JobPosting.objects.annotate(
+                total_candidates=Count('candidates'),
+                shortlisted_count=Count('candidates', filter=Q(candidates__status='Shortlisted')),
+                avg_score=Avg('candidates__match_score'),
+            ).order_by('-created_at')
+        )
+        total_jobs = len(jobs)
+        active_jobs = sum(1 for j in jobs if j.is_active)
+        total_candidates = CandidateApplication.objects.count()
+        shortlisted_total = CandidateApplication.objects.filter(status='Shortlisted').count()
+        avg_match = CandidateApplication.objects.aggregate(avg=Avg('match_score'))['avg'] or 0
+        recent_top_candidates = list(
+            CandidateApplication.objects.select_related('job')
+            .order_by('-match_score', '-screened_at')[:6]
+        )
+    except (ProgrammingError, OperationalError, DatabaseError):
+        safe_run_migrations()
+        jobs = []
+        total_jobs = active_jobs = total_candidates = shortlisted_total = 0
+        avg_match = 0
+        recent_top_candidates = []
+
+    return render(request, 'core/ats_dashboard.html', {
+        'jobs': jobs,
+        'total_jobs': total_jobs,
+        'active_jobs': active_jobs,
+        'total_candidates': total_candidates,
+        'shortlisted_total': shortlisted_total,
+        'avg_match': round(float(avg_match), 1),
+        'recent_top_candidates': recent_top_candidates,
+    })
+
+
+@staff_member_required
+def ats_job_create(request):
+    """Create a new Job Posting with automatic NLP skill extraction if skills are omitted."""
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        department = request.POST.get('department', 'Engineering').strip() or 'Engineering'
+        location = request.POST.get('location', 'Remote / Hybrid').strip() or 'Remote / Hybrid'
+        employment_type = request.POST.get('employment_type', 'Full-Time').strip() or 'Full-Time'
+        required_skills = request.POST.get('required_skills', '').strip()
+        description = request.POST.get('description', '').strip()
+
+        try:
+            experience_required = max(0, int(request.POST.get('experience_required', 0) or 0))
+        except (ValueError, TypeError):
+            experience_required = 0
+
+        try:
+            shortlist_threshold = min(100, max(1, int(request.POST.get('shortlist_threshold', 70) or 70)))
+        except (ValueError, TypeError):
+            shortlist_threshold = 70
+
+        if not title or not description:
+            messages.error(request, 'Please provide both a Job Title and a Job Description.')
+            return redirect('ats_dashboard')
+
+        if not required_skills:
+            from .ats_engine import extract_skills_from_text
+            inferred = extract_skills_from_text(f"{title}\n{description}")
+            required_skills = ', '.join(inferred)
+
+        job = JobPosting.objects.create(
+            title=title,
+            department=department,
+            location=location,
+            employment_type=employment_type,
+            experience_required=experience_required,
+            required_skills=required_skills,
+            description=description,
+            shortlist_threshold=shortlist_threshold,
+            created_by=request.user,
+        )
+        messages.success(
+            request,
+            f"Job Posting '{job.title}' created! Upload resumes to begin AI screening."
+        )
+        return redirect('ats_job_detail', job_id=job.id)
+
+    return redirect('ats_dashboard')
+
+
+@staff_member_required
+def ats_job_detail(request, job_id):
+    """Job screening workspace: upload resumes, compare against JD, and shortlist candidates."""
+    job = get_object_or_404(JobPosting, id=job_id)
+    status_filter = request.GET.get('status', 'all')
+
+    candidates_qs = job.candidates.all().order_by('-match_score', '-screened_at')
+    all_candidates = list(candidates_qs)
+    if status_filter and status_filter != 'all':
+        filtered_candidates = [c for c in all_candidates if c.status == status_filter]
+    else:
+        filtered_candidates = all_candidates
+
+    shortlisted_count = sum(1 for c in all_candidates if c.status == 'Shortlisted')
+    top_score = max((float(c.match_score) for c in all_candidates), default=0.0)
+    avg_score = round(
+        sum(float(c.match_score) for c in all_candidates) / len(all_candidates), 1
+    ) if all_candidates else 0.0
+
+    return render(request, 'core/ats_job_detail.html', {
+        'job': job,
+        'candidates': filtered_candidates,
+        'total_candidates': len(all_candidates),
+        'shortlisted_count': shortlisted_count,
+        'top_score': round(top_score, 1),
+        'avg_score': avg_score,
+        'status_filter': status_filter,
+        'job_skills': job.skills_list(),
+    })
+
+
+@staff_member_required
+def ats_job_toggle(request, job_id):
+    """Activate or close a Job Posting."""
+    job = get_object_or_404(JobPosting, id=job_id)
+    if request.method == 'POST':
+        job.is_active = not job.is_active
+        job.save(update_fields=['is_active', 'updated_at'])
+        state_msg = 'reopened' if job.is_active else 'closed'
+        messages.success(request, f"Job '{job.title}' {state_msg}.")
+    return redirect('ats_job_detail', job_id=job.id)
+
+
+@staff_member_required
+def ats_upload_resumes(request, job_id):
+    """Handle single/bulk resume uploads (PDF, DOCX, TXT) or pasted text and screen with NLP."""
+    job = get_object_or_404(JobPosting, id=job_id)
+    if request.method != 'POST':
+        return redirect('ats_job_detail', job_id=job.id)
+
+    from .ats_engine import extract_text_from_uploaded_file
+
+    uploaded_files = request.FILES.getlist('resumes')
+    pasted_text = request.POST.get('resume_text', '').strip()
+    custom_name = request.POST.get('candidate_name', '').strip()
+
+    created_count = 0
+    auto_shortlisted_count = 0
+    skipped_count = 0
+
+    for f in uploaded_files:
+        text, fname = extract_text_from_uploaded_file(f)
+        if not text or len(text.strip()) < 15:
+            skipped_count += 1
+            continue
+        candidate = create_screened_candidate(job, text, filename=fname)
+        created_count += 1
+        if candidate.auto_shortlisted:
+            auto_shortlisted_count += 1
+
+    if pasted_text and len(pasted_text) >= 15:
+        candidate = create_screened_candidate(job, pasted_text, filename='pasted_resume.txt')
+        if custom_name:
+            candidate.candidate_name = custom_name[:150]
+            candidate.save(update_fields=['candidate_name'])
+        created_count += 1
+        if candidate.auto_shortlisted:
+            auto_shortlisted_count += 1
+
+    if created_count == 0 and skipped_count == 0:
+        messages.warning(request, 'Please upload at least one resume file (PDF, DOCX, TXT) or paste resume text.')
+    else:
+        msg = f"AI screened {created_count} resume(s): {auto_shortlisted_count} automatically shortlisted (>= {job.shortlist_threshold}% match)."
+        if skipped_count:
+            msg += f" ({skipped_count} empty/unreadable file(s) skipped.)"
+        messages.success(request, msg)
+
+    return redirect('ats_job_detail', job_id=job.id)
+
+
+@staff_member_required
+def ats_auto_shortlist(request, job_id):
+    """Re-run NLP scoring across all job candidates and update auto-shortlist status."""
+    job = get_object_or_404(JobPosting, id=job_id)
+    if request.method == 'POST':
+        new_threshold = request.POST.get('shortlist_threshold')
+        if new_threshold is not None and str(new_threshold).strip():
+            try:
+                job.shortlist_threshold = min(100, max(1, int(new_threshold)))
+                job.save(update_fields=['shortlist_threshold', 'updated_at'])
+            except (ValueError, TypeError):
+                pass
+
+        from decimal import Decimal
+        from .ats_engine import screen_resume_against_job
+
+        shortlisted = 0
+        for cand in job.candidates.all():
+            res = screen_resume_against_job(job, cand.resume_text, filename=cand.resume_filename)
+            cand.match_score = Decimal(str(res['match_score']))
+            cand.semantic_score = Decimal(str(res['semantic_score']))
+            cand.skill_score = Decimal(str(res['skill_score']))
+            cand.matched_skills = res['matched_skills']
+            cand.missing_skills = res['missing_skills']
+            cand.extracted_entities = res['extracted_entities']
+            cand.ai_summary = res['ai_summary']
+            cand.nlp_engine = res['nlp_engine']
+            cand.auto_shortlisted = res['auto_shortlisted']
+            if res['auto_shortlisted'] and cand.status == 'New':
+                cand.status = 'Shortlisted'
+            if cand.status == 'Shortlisted':
+                shortlisted += 1
+            cand.save()
+
+        messages.success(
+            request,
+            f"Re-screened candidates at {job.shortlist_threshold}% threshold. Total shortlisted: {shortlisted}."
+        )
+    return redirect('ats_job_detail', job_id=job.id)
+
+
+@staff_member_required
+def ats_candidate_status(request, candidate_id, status):
+    """Update a candidate's pipeline status (Shortlisted, Interview, Rejected, Hired)."""
+    candidate = get_object_or_404(CandidateApplication, id=candidate_id)
+    valid_statuses = dict(CandidateApplication.STATUS_CHOICES).keys()
+    if request.method == 'POST' and status in valid_statuses:
+        candidate.status = status
+        candidate.save(update_fields=['status'])
+        messages.success(request, f"{candidate.candidate_name} moved to '{status}'.")
+    return redirect('ats_job_detail', job_id=candidate.job_id)
+
+
+@staff_member_required
+def ats_candidate_delete(request, candidate_id):
+    """Delete a candidate record from the ATS screening pool."""
+    candidate = get_object_or_404(CandidateApplication, id=candidate_id)
+    job_id = candidate.job_id
+    if request.method == 'POST':
+        name = candidate.candidate_name
+        candidate.delete()
+        messages.info(request, f"Removed candidate '{name}' from screening pool.")
+    return redirect('ats_job_detail', job_id=job_id)
+
+
+@staff_member_required
+def ats_export_csv(request, job_id):
+    """Export ranked AI resume screening results as a CSV report."""
+    import csv
+
+    job = get_object_or_404(JobPosting, id=job_id)
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    today_str = timezone.localdate().strftime('%Y%m%d')
+    response['Content-Disposition'] = f'attachment; filename="workease_ats_job_{job.id}_{today_str}.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'Rank',
+        'Candidate Name',
+        'Email',
+        'Phone',
+        'Overall Match (%)',
+        'BERT Semantic Score (%)',
+        'Skill Match Score (%)',
+        'Experience (Years)',
+        'Status',
+        'Auto Shortlisted',
+        'Matched Skills',
+        'Missing Skills',
+        'NLP Engine',
+        'AI Summary',
+        'Screened At',
+    ])
+
+    for idx, c in enumerate(job.candidates.all().order_by('-match_score', '-screened_at'), start=1):
+        writer.writerow([
+            idx,
+            c.candidate_name,
+            c.candidate_email or '',
+            c.candidate_phone or '',
+            c.match_score,
+            c.semantic_score,
+            c.skill_score,
+            c.experience_years if c.experience_years is not None else '',
+            c.status,
+            'Yes' if c.auto_shortlisted else 'No',
+            ', '.join(c.matched_skills or []),
+            ', '.join(c.missing_skills or []),
+            c.nlp_engine,
+            c.ai_summary,
+            c.screened_at.strftime('%Y-%m-%d %H:%M:%S') if c.screened_at else '',
+        ])
+
+    return response
+

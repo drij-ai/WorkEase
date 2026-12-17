@@ -930,14 +930,19 @@
                                         class="action-btn pay-btn"
                                         title="Pay via {{ gateway_config.provider|title }} Gateway"
                                         aria-label="Pay via {{ gateway_config.provider|title }} Gateway"
-                                        onclick="initiateRazorpayPayment({{ payroll.id }}, '{{ payroll.employee.name|escapejs }}', '{{ payroll.net_salary }}', '{{ payroll.month }}/{{ payroll.year }}');">
+                                        data-payroll-id="{{ payroll.id }}"
+                                        data-employee-name="{{ payroll.employee.name }}"
+                                        data-net-salary="{{ payroll.net_salary }}"
+                                        data-period="{{ payroll.month }}/{{ payroll.year }}"
+                                        onclick="initiateRazorpayPayment(this.dataset.payrollId, this.dataset.employeeName, this.dataset.netSalary, this.dataset.period, this);">
                                     <i class="bi bi-credit-card-2-front-fill"></i>
                                 </button>
 
                                 <form method="POST"
                                       action="{% url 'payroll_mark_paid' payroll.id %}"
                                       class="d-inline"
-                                      onsubmit="return confirm('Mark payroll of ₹{{ payroll.net_salary }} for {{ payroll.employee.name }} as Paid?');">
+                                      data-confirm-message="Mark payroll of ₹{{ payroll.net_salary }} for {{ payroll.employee.name }} as Paid?"
+                                      onsubmit="return confirm(this.dataset.confirmMessage);">
                                     {% csrf_token %}
                                     <button type="submit"
                                             class="action-btn check-btn"
@@ -959,7 +964,8 @@
                                    class="action-btn email-btn"
                                    title="Email PDF Salary Slip to Employee{% if payroll.employee.contact_email %} ({{ payroll.employee.contact_email }}){% else %} (No email set){% endif %}"
                                    aria-label="Email PDF Salary Slip"
-                                   onclick="return confirm('Send PDF salary slip via email to {{ payroll.employee.name }}?');">
+                                   data-confirm-message="Send PDF salary slip via email to {{ payroll.employee.name }}?"
+                                   onclick="return confirm(this.dataset.confirmMessage);">
                                     <i class="bi bi-envelope-at-fill"></i>
                                 </a>
 
@@ -1060,12 +1066,14 @@
     let activePayrollId = null;
     let activeOrderId = null;
 
-    async function initiateRazorpayPayment(payrollId, employeeName, amount, period) {
+    async function initiateRazorpayPayment(payrollId, employeeName, amount, period, triggerBtn) {
+        const btn = triggerBtn || (typeof event !== 'undefined' ? event.currentTarget : null);
+        const originalHtml = btn ? btn.innerHTML : '';
         try {
-            const btn = event.currentTarget;
-            const originalHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+            }
 
             const response = await fetch(`/admin-dashboard/payroll/${payrollId}/initiate-payment/`, {
                 headers: {
@@ -1075,8 +1083,10 @@
             });
 
             const order = await response.json();
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
 
             if (!order.success && !order.order_id) {
                 alert(order.error || 'Failed to initiate payment.');

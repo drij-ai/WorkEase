@@ -13,6 +13,8 @@ from .api_views import (
     PayrollViewSet,
     BiometricCredentialViewSet,
     AttendanceRegularizationViewSet,
+    JobPostingViewSet,
+    CandidateApplicationViewSet,
 )
 
 router = DefaultRouter()
@@ -23,6 +25,8 @@ router.register(r'leaves', LeaveViewSet, basename='leave')
 router.register(r'payroll', PayrollViewSet, basename='payroll')
 router.register(r'biometrics', BiometricCredentialViewSet, basename='biometric')
 router.register(r'attendance-regularizations', AttendanceRegularizationViewSet, basename='attendance-regularization')
+router.register(r'ats/jobs', JobPostingViewSet, basename='ats-job')
+router.register(r'ats/candidates', CandidateApplicationViewSet, basename='ats-candidate')
 
 urlpatterns = [
     path('v1/', include(router.urls)),

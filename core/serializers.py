@@ -1,5 +1,14 @@
 from rest_framework import serializers
-from .models import Employee, Attendance, Leave, Payroll, BiometricCredential, AttendanceRegularization
+from .models import (
+    Employee,
+    Attendance,
+    Leave,
+    Payroll,
+    BiometricCredential,
+    AttendanceRegularization,
+    JobPosting,
+    CandidateApplication,
+)
 
 
 class EmployeeSerializer(serializers.ModelSerializer):
@@ -139,3 +148,76 @@ class AttendanceRegularizationSerializer(serializers.ModelSerializer):
             'reviewed_at',
         ]
         read_only_fields = ['id', 'attendance', 'created_at', 'reviewed_at']
+
+
+class JobPostingSerializer(serializers.ModelSerializer):
+    candidates_count = serializers.IntegerField(source='candidates.count', read_only=True)
+
+    class Meta:
+        model = JobPosting
+        fields = [
+            'id',
+            'title',
+            'department',
+            'location',
+            'employment_type',
+            'experience_required',
+            'required_skills',
+            'description',
+            'shortlist_threshold',
+            'is_active',
+            'candidates_count',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'candidates_count', 'created_at', 'updated_at']
+
+
+class CandidateApplicationSerializer(serializers.ModelSerializer):
+    job_title = serializers.ReadOnlyField(source='job.title')
+
+    class Meta:
+        model = CandidateApplication
+        fields = [
+            'id',
+            'job',
+            'job_title',
+            'candidate_name',
+            'candidate_email',
+            'candidate_phone',
+            'resume_filename',
+            'resume_text',
+            'match_score',
+            'semantic_score',
+            'skill_score',
+            'experience_years',
+            'matched_skills',
+            'missing_skills',
+            'extracted_entities',
+            'ai_summary',
+            'nlp_engine',
+            'status',
+            'auto_shortlisted',
+            'screened_at',
+        ]
+        read_only_fields = [
+            'id',
+            'job_title',
+            'match_score',
+            'semantic_score',
+            'skill_score',
+            'experience_years',
+            'matched_skills',
+            'missing_skills',
+            'extracted_entities',
+            'ai_summary',
+            'nlp_engine',
+            'auto_shortlisted',
+            'screened_at',
+        ]
+
+
+class ResumeScreenRequestSerializer(serializers.Serializer):
+    resume_text = serializers.CharField(required=False, allow_blank=True)
+    resume_file = serializers.FileField(required=False)
+    candidate_name = serializers.CharField(required=False, allow_blank=True)

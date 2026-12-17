@@ -195,4 +195,15 @@ urlpatterns = [
     path('biometric/register/verify/', views.biometric_register_verify, name='biometric_register_verify'),
     path('biometric/auth/options/', views.biometric_auth_options, name='biometric_auth_options'),
     path('biometric/auth/verify/', views.biometric_auth_verify, name='biometric_auth_verify'),
+
+    # AI-Powered Resume Screening (ATS) Routes
+    path('admin-dashboard/ats/', views.ats_dashboard, name='ats_dashboard'),
+    path('admin-dashboard/ats/jobs/create/', views.ats_job_create, name='ats_job_create'),
+    path('admin-dashboard/ats/jobs/<int:job_id>/', views.ats_job_detail, name='ats_job_detail'),
+    path('admin-dashboard/ats/jobs/<int:job_id>/toggle/', views.ats_job_toggle, name='ats_job_toggle'),
+    path('admin-dashboard/ats/jobs/<int:job_id>/upload/', views.ats_upload_resumes, name='ats_upload_resumes'),
+    path('admin-dashboard/ats/jobs/<int:job_id>/auto-shortlist/', views.ats_auto_shortlist, name='ats_auto_shortlist'),
+    path('admin-dashboard/ats/jobs/<int:job_id>/export/csv/', views.ats_export_csv, name='ats_export_csv'),
+    path('admin-dashboard/ats/candidates/<int:candidate_id>/status/<str:status>/', views.ats_candidate_status, name='ats_candidate_status'),
+    path('admin-dashboard/ats/candidates/<int:candidate_id>/delete/', views.ats_candidate_delete, name='ats_candidate_delete'),
 ]

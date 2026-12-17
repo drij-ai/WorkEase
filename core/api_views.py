@@ -1,11 +1,20 @@
 import logging
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status as drf_status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, extend_schema_view
 
 logger = logging.getLogger(__name__)
-from .models import Employee, Attendance, Leave, Payroll, BiometricCredential, AttendanceRegularization
+from .models import (
+    Employee,
+    Attendance,
+    Leave,
+    Payroll,
+    BiometricCredential,
+    AttendanceRegularization,
+    JobPosting,
+    CandidateApplication,
+)
 from .serializers import (
     EmployeeSerializer,
     AttendanceSerializer,
@@ -14,6 +23,9 @@ from .serializers import (
     PayrollSerializer,
     BiometricCredentialSerializer,
     AttendanceRegularizationSerializer,
+    JobPostingSerializer,
+    CandidateApplicationSerializer,
+    ResumeScreenRequestSerializer,
 )
 
 
@@ -189,3 +201,106 @@ class AttendanceRegularizationViewSet(viewsets.ModelViewSet):
         except Exception as e:
             logger.warning(f"Failed to dispatch regularization rejected email: {e}")
         return Response(self.get_serializer(regularization).data)
+
+
+@extend_schema_view(
+    list=extend_schema(summary="List ATS job postings", tags=["ATS Resume Screening"]),
+    retrieve=extend_schema(summary="Retrieve ATS job posting", tags=["ATS Resume Screening"]),
+    create=extend_schema(summary="Create ATS job posting", tags=["ATS Resume Screening"]),
+    update=extend_schema(summary="Update ATS job posting", tags=["ATS Resume Screening"]),
+    partial_update=extend_schema(summary="Partially update ATS job posting", tags=["ATS Resume Screening"]),
+    destroy=extend_schema(summary="Delete ATS job posting", tags=["ATS Resume Screening"]),
+)
+class JobPostingViewSet(viewsets.ModelViewSet):
+    """
+    CRUD and AI Resume Screening API for ATS Job Postings.
+    """
+    queryset = JobPosting.objects.all().order_by('-created_at')
+    serializer_class = JobPostingSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        required_skills = serializer.validated_data.get('required_skills', '').strip()
+        if not required_skills:
+            from .ats_engine import extract_skills_from_text
+            title = serializer.validated_data.get('title', '')
+            desc = serializer.validated_data.get('description', '')
+            required_skills = ', '.join(extract_skills_from_text(f"{title}\n{desc}"))
+        serializer.save(created_by=self.request.user, required_skills=required_skills)
+
+    @extend_schema(
+        summary="Screen resume against job description",
+        description="Parses uploaded resume file or raw resume text with NLP (spaCy & BERT), assigns a match percentage score, and auto-shortlists if above threshold.",
+        request=ResumeScreenRequestSerializer,
+        responses={201: CandidateApplicationSerializer},
+        tags=["ATS Resume Screening"],
+    )
+    @action(detail=True, methods=['post'], url_path='screen-resume')
+    def screen_resume(self, request, pk=None):
+        job = self.get_object()
+        resume_file = request.FILES.get('resume_file')
+        resume_text = request.data.get('resume_text', '')
+        candidate_name = request.data.get('candidate_name', '').strip()
+        filename = ''
+
+        if resume_file:
+            from .ats_engine import extract_text_from_uploaded_file
+            resume_text, filename = extract_text_from_uploaded_file(resume_file)
+
+        if not resume_text or len(str(resume_text).strip()) < 15:
+            return Response(
+                {'error': 'Provide either a readable resume_file or resume_text (min 15 chars).'},
+                status=drf_status.HTTP_400_BAD_REQUEST,
+            )
+
+        from .views import create_screened_candidate
+        candidate = create_screened_candidate(job, str(resume_text), filename=filename)
+        if candidate_name:
+            candidate.candidate_name = candidate_name[:150]
+            candidate.save(update_fields=['candidate_name'])
+
+        return Response(
+            CandidateApplicationSerializer(candidate).data,
+            status=drf_status.HTTP_201_CREATED,
+        )
+
+
+@extend_schema_view(
+    list=extend_schema(summary="List screened ATS candidates", tags=["ATS Resume Screening"]),
+    retrieve=extend_schema(summary="Retrieve screened candidate details", tags=["ATS Resume Screening"]),
+    partial_update=extend_schema(summary="Update candidate screening status", tags=["ATS Resume Screening"]),
+    destroy=extend_schema(summary="Delete screened candidate", tags=["ATS Resume Screening"]),
+)
+class CandidateApplicationViewSet(viewsets.ModelViewSet):
+    """
+    API for viewing and updating AI-screened ATS Candidate Applications.
+    """
+    queryset = CandidateApplication.objects.select_related('job').all().order_by('-match_score', '-screened_at')
+    serializer_class = CandidateApplicationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        job = serializer.validated_data['job']
+        resume_text = serializer.validated_data.get('resume_text', '')
+        filename = serializer.validated_data.get('resume_filename', '')
+        from .ats_engine import screen_resume_against_job
+        from decimal import Decimal
+
+        res = screen_resume_against_job(job, resume_text, filename=filename)
+        serializer.save(
+            match_score=Decimal(str(res['match_score'])),
+            semantic_score=Decimal(str(res['semantic_score'])),
+            skill_score=Decimal(str(res['skill_score'])),
+            experience_years=(
+                Decimal(str(res['experience_years']))
+                if res['experience_years'] is not None
+                else None
+            ),
+            matched_skills=res['matched_skills'],
+            missing_skills=res['missing_skills'],
+            extracted_entities=res['extracted_entities'],
+            ai_summary=res['ai_summary'],
+            nlp_engine=res['nlp_engine'],
+            auto_shortlisted=res['auto_shortlisted'],
+            status=serializer.validated_data.get('status') or res['status'],
+        )

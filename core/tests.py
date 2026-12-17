@@ -9,7 +9,19 @@ from django.test import TestCase, Client, SimpleTestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.contrib.auth.models import User
-from core.models import Employee, Attendance, WorkLocation, Payroll, Leave, Notification, Holiday, BiometricCredential, AttendanceRegularization
+from core.models import (
+    Employee,
+    Attendance,
+    WorkLocation,
+    Payroll,
+    Leave,
+    Notification,
+    Holiday,
+    BiometricCredential,
+    AttendanceRegularization,
+    JobPosting,
+    CandidateApplication,
+)
 
 
 class HealthCheckAndCoreViewsTest(TestCase):
@@ -738,7 +750,7 @@ class NewFeaturesTests(TestCase):
         )
         self.holiday = Holiday.objects.create(
             title='Diwali',
-            date=datetime.date(2026, 11, 8),
+            date=today_dt + datetime.timedelta(days=5),
             holiday_type='Festival',
             description='Festival of Lights'
         )
@@ -2087,3 +2099,166 @@ class EmailNotificationEngineTests(TestCase):
             self.assertEqual(response.status_code, 302)
             # Record should still be persisted
             self.assertTrue(Leave.objects.filter(employee=self.employee, reason='Trip to family home').exists())
+
+
+class ATSResumeScreeningTests(TestCase):
+    def setUp(self):
+        self.client = Client(headers={"x-forwarded-proto": "https"})
+        self.admin_user = User.objects.create_superuser(
+            username='ats_admin',
+            email='ats_admin@workease.com',
+            password='adminpassword123'
+        )
+        self.job = JobPosting.objects.create(
+            title='Senior Python NLP Engineer',
+            department='AI Engineering',
+            location='Remote',
+            employment_type='Full-Time',
+            experience_required=3,
+            required_skills='Python, Django, spaCy, BERT, PostgreSQL, Docker',
+            description=(
+                'We are hiring a Senior Python NLP Engineer to build automated ATS resume '
+                'screening pipelines using Django, spaCy named entity recognition, BERT semantic '
+                'transformers, PostgreSQL databases, and Docker deployments.'
+            ),
+            shortlist_threshold=70,
+            created_by=self.admin_user,
+        )
+
+    def test_nlp_engine_matches_strong_vs_weak_resume(self):
+        """Strong matching resume scores higher and auto-shortlists; weak resume does not."""
+        from core.ats_engine import screen_resume_against_job
+
+        strong_resume = (
+            "Riya Sharma\nriya.sharma@example.com | +91 9876512345\n"
+            "Summary: 5 years of experience building Python and Django REST API backends, "
+            "NLP pipelines with spaCy and BERT transformers, PostgreSQL tuning, and Docker containers.\n"
+            "Education: B.Tech in Computer Science"
+        )
+        weak_resume = (
+            "Vikram Joshi\nvikram@example.com\n"
+            "1 year experience in retail store cash handling and inventory shelf stocking.\n"
+            "Education: B.Com"
+        )
+
+        strong_res = screen_resume_against_job(self.job, strong_resume, filename='riya.txt')
+        weak_res = screen_resume_against_job(self.job, weak_resume, filename='vikram.txt')
+
+        self.assertGreaterEqual(strong_res['match_score'], 70.0)
+        self.assertTrue(strong_res['auto_shortlisted'])
+        self.assertEqual(strong_res['status'], 'Shortlisted')
+        self.assertIn('Python', strong_res['matched_skills'])
+        self.assertIn('spaCy', strong_res['matched_skills'])
+        self.assertIn('BERT', strong_res['matched_skills'])
+
+        self.assertLess(weak_res['match_score'], 50.0)
+        self.assertFalse(weak_res['auto_shortlisted'])
+        self.assertEqual(weak_res['status'], 'New')
+        self.assertGreater(strong_res['match_score'], weak_res['match_score'])
+
+    def test_ats_dashboard_and_job_creation_views(self):
+        """Staff user can view ATS dashboard and create a job with auto-extracted skills."""
+        self.client.force_login(self.admin_user)
+        res_dash = self.client.get(reverse('ats_dashboard'), secure=True)
+        self.assertEqual(res_dash.status_code, 200)
+        self.assertContains(res_dash, 'AI-Powered Resume Screening (ATS)')
+
+        res_create = self.client.post(reverse('ats_job_create'), {
+            'title': 'Backend Django Developer',
+            'department': 'Platform',
+            'location': 'Bengaluru',
+            'employment_type': 'Full-Time',
+            'experience_required': 2,
+            'shortlist_threshold': 65,
+            'required_skills': '',
+            'description': 'Looking for Python, Django, PostgreSQL, REST API, and Git expertise.',
+        }, secure=True)
+        self.assertEqual(res_create.status_code, 302)
+        created_job = JobPosting.objects.get(title='Backend Django Developer')
+        self.assertIn('Python', created_job.required_skills)
+        self.assertIn('Django', created_job.required_skills)
+
+    def test_ats_upload_docx_and_txt_resumes_and_export_csv(self):
+        """Uploading TXT and DOCX resumes parses content, ranks candidates, and exports CSV."""
+        import io
+        import zipfile
+
+        self.client.force_login(self.admin_user)
+
+        txt_resume = SimpleUploadedFile(
+            'meera_desai.txt',
+            (
+                b"Meera Desai\nmeera@example.com\n4 years experience in Python, Django, "
+                b"spaCy, BERT embeddings, PostgreSQL, Docker, CI/CD."
+            ),
+            content_type='text/plain',
+        )
+
+        # Build valid minimal DOCX zip in memory
+        docx_buf = io.BytesIO()
+        with zipfile.ZipFile(docx_buf, 'w') as zf:
+            zf.writestr(
+                'word/document.xml',
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                '<w:body><w:p><w:r><w:t>Karan Mehta - 2 years experience in Excel and Power BI.</w:t></w:r></w:p></w:body>'
+                '</w:document>'
+            )
+        docx_resume = SimpleUploadedFile(
+            'karan_mehta.docx',
+            docx_buf.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        )
+
+        res_upload = self.client.post(
+            reverse('ats_upload_resumes', kwargs={'job_id': self.job.id}),
+            {'resumes': [txt_resume, docx_resume]},
+            secure=True,
+        )
+        self.assertRedirects(res_upload, reverse('ats_job_detail', kwargs={'job_id': self.job.id}))
+        self.assertEqual(self.job.candidates.count(), 2)
+
+        top_candidate = self.job.candidates.order_by('-match_score').first()
+        self.assertEqual(top_candidate.candidate_name, 'Meera Desai')
+        self.assertTrue(top_candidate.auto_shortlisted)
+        self.assertEqual(top_candidate.status, 'Shortlisted')
+
+        # Status update to Interview
+        res_status = self.client.post(
+            reverse('ats_candidate_status', kwargs={'candidate_id': top_candidate.id, 'status': 'Interview'}),
+            secure=True,
+        )
+        self.assertEqual(res_status.status_code, 302)
+        top_candidate.refresh_from_db()
+        self.assertEqual(top_candidate.status, 'Interview')
+
+        # Export CSV
+        res_csv = self.client.get(reverse('ats_export_csv', kwargs={'job_id': self.job.id}), secure=True)
+        self.assertEqual(res_csv.status_code, 200)
+        self.assertIn('text/csv', res_csv['Content-Type'])
+        csv_body = res_csv.content.decode('utf-8')
+        self.assertIn('Meera Desai', csv_body)
+        self.assertIn('Overall Match (%)', csv_body)
+
+    def test_ats_drf_api_screen_resume_endpoint(self):
+        """DRF API screens a candidate resume against a JobPosting and returns match breakdown."""
+        self.client.force_login(self.admin_user)
+        response = self.client.post(
+            f'/api/v1/ats/jobs/{self.job.id}/screen-resume/',
+            {
+                'candidate_name': 'Sneha Kulkarni',
+                'resume_text': (
+                    'Sneha Kulkarni - 5 years experience with Python, Django, spaCy NER, '
+                    'BERT transformers, PostgreSQL, Docker, and AWS.'
+                ),
+            },
+            content_type='application/json',
+            secure=True,
+        )
+        self.assertEqual(response.status_code, 201)
+        payload = response.json()
+        self.assertEqual(payload['candidate_name'], 'Sneha Kulkarni')
+        self.assertGreaterEqual(float(payload['match_score']), 70.0)
+        self.assertTrue(payload['auto_shortlisted'])
+        self.assertEqual(payload['status'], 'Shortlisted')
+        self.assertIn('Python', payload['matched_skills'])

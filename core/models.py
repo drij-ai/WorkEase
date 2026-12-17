@@ -603,3 +603,121 @@ class AttendanceRegularization(models.Model):
         super().save(*args, **kwargs)
 
 
+class JobPosting(models.Model):
+    EMPLOYMENT_TYPE_CHOICES = [
+        ('Full-Time', 'Full-Time'),
+        ('Part-Time', 'Part-Time'),
+        ('Contract', 'Contract'),
+        ('Internship', 'Internship'),
+    ]
+
+    title = models.CharField(max_length=150)
+    department = models.CharField(max_length=100, default='Engineering')
+    location = models.CharField(max_length=120, blank=True, default='Remote / Hybrid')
+    employment_type = models.CharField(
+        max_length=30,
+        choices=EMPLOYMENT_TYPE_CHOICES,
+        default='Full-Time',
+    )
+    experience_required = models.PositiveIntegerField(
+        default=0,
+        help_text="Minimum years of relevant experience required",
+    )
+    required_skills = models.TextField(
+        blank=True,
+        default='',
+        help_text="Comma-separated technical & domain skills (auto-extracted from JD if left blank)",
+    )
+    description = models.TextField(
+        help_text="Full job description used by spaCy & BERT NLP screening engine",
+    )
+    shortlist_threshold = models.PositiveIntegerField(
+        default=70,
+        help_text="Minimum match percentage (0-100) to automatically shortlist candidates",
+    )
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_job_postings',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def skills_list(self):
+        return [s.strip() for s in self.required_skills.split(',') if s.strip()]
+
+    def __str__(self):
+        return f"{self.title} ({self.department})"
+
+
+class CandidateApplication(models.Model):
+    STATUS_CHOICES = [
+        ('New', 'New'),
+        ('Shortlisted', 'Shortlisted'),
+        ('Reviewed', 'Reviewed'),
+        ('Interview', 'Interview'),
+        ('Rejected', 'Rejected'),
+        ('Hired', 'Hired'),
+    ]
+
+    job = models.ForeignKey(
+        JobPosting,
+        on_delete=models.CASCADE,
+        related_name='candidates',
+    )
+    candidate_name = models.CharField(max_length=150)
+    candidate_email = models.EmailField(max_length=150, blank=True, null=True)
+    candidate_phone = models.CharField(max_length=30, blank=True, default='')
+    resume_filename = models.CharField(max_length=255, blank=True, default='')
+    resume_text = models.TextField()
+    match_score = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text="Overall AI/NLP job-fit percentage score (0-100)",
+    )
+    semantic_score = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text="BERT semantic embedding cosine similarity score (0-100)",
+    )
+    skill_score = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text="spaCy NER & skill-ontology match score (0-100)",
+    )
+    experience_years = models.DecimalField(
+        max_digits=4,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        help_text="Estimated years of experience parsed from resume",
+    )
+    matched_skills = models.JSONField(default=list, blank=True)
+    missing_skills = models.JSONField(default=list, blank=True)
+    extracted_entities = models.JSONField(default=dict, blank=True)
+    ai_summary = models.TextField(blank=True, default='')
+    nlp_engine = models.CharField(max_length=120, blank=True, default='spaCy + BERT')
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='New',
+    )
+    auto_shortlisted = models.BooleanField(default=False)
+    screened_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-match_score', '-screened_at']
+
+    def __str__(self):
+        return f"{self.candidate_name} -> {self.job.title} ({self.match_score}%)"
+
+

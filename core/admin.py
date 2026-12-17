@@ -7,6 +7,8 @@ from .models import (
     WorkLocation,
     BiometricCredential,
     AttendanceRegularization,
+    JobPosting,
+    CandidateApplication,
 )
 
 
@@ -199,3 +201,37 @@ class AttendanceRegularizationAdmin(admin.ModelAdmin):
     ordering = (
         '-created_at',
     )
+
+
+@admin.register(JobPosting)
+class JobPostingAdmin(admin.ModelAdmin):
+    list_display = (
+        'title',
+        'department',
+        'employment_type',
+        'experience_required',
+        'shortlist_threshold',
+        'is_active',
+        'created_at',
+    )
+    search_fields = ('title', 'department', 'required_skills', 'description')
+    list_filter = ('is_active', 'employment_type', 'department')
+    ordering = ('-created_at',)
+
+
+@admin.register(CandidateApplication)
+class CandidateApplicationAdmin(admin.ModelAdmin):
+    list_display = (
+        'candidate_name',
+        'candidate_email',
+        'job',
+        'match_score',
+        'semantic_score',
+        'skill_score',
+        'status',
+        'auto_shortlisted',
+        'screened_at',
+    )
+    search_fields = ('candidate_name', 'candidate_email', 'resume_filename', 'ai_summary')
+    list_filter = ('status', 'auto_shortlisted', 'job')
+    ordering = ('-match_score', '-screened_at')

@@ -530,6 +530,7 @@
         <a href="/admin-dashboard/payroll/"><span class="menu-icon">＄</span><span>Payroll</span></a>
         <a href="/admin-dashboard/work-locations/"><span class="menu-icon">⌖</span><span>Work Locations</span></a>
         <a href="{% url 'holiday_list' %}"><span class="menu-icon">✦</span><span>Holidays</span></a>
+        <a href="{% url 'ats_dashboard' %}"><span class="menu-icon">★</span><span>AI Resume ATS</span></a>
         <div class="menu-heading">SYSTEM</div>
         
 <a href="/admin/"><span class="menu-icon">⚙</span><span>Django Admin</span></a>
@@ -593,7 +594,7 @@
             <div class="col-6 col-md-3"><a href="/admin-dashboard/employees/add/" class="quick-action"><span class="action-icon icon-blue">＋</span><span>Add Employee</span></a></div>
             <div class="col-6 col-md-3"><a href="/admin-dashboard/attendance/" class="quick-action"><span class="action-icon icon-green">▣</span><span>Attendance</span></a></div>
             <div class="col-6 col-md-3"><a href="/admin-dashboard/leave/" class="quick-action"><span class="action-icon icon-purple">◷</span><span>Leave Requests</span></a></div>
-            <div class="col-6 col-md-3"><a href="/admin-dashboard/payroll/" class="quick-action"><span class="action-icon icon-amber">＄</span><span>Payroll</span></a></div>
+            <div class="col-6 col-md-3"><a href="{% url 'ats_dashboard' %}" class="quick-action"><span class="action-icon icon-amber">★</span><span>AI Resume ATS</span></a></div>
           </div>
           <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
             <small class="text-muted"><i class="bi bi-database-check me-1"></i> Live Database Schema Sync</small>
@@ -609,8 +610,9 @@
           <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/employees/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-blue mb-3">♧</span><h3 class="section-title">Employees</h3><p class="section-caption mb-3">View employee profiles and manage your team.</p><span class="section-link">Manage employees →</span></div></div></a></div>
           <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/attendance/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-green mb-3">▣</span><h3 class="section-title">Attendance</h3><p class="section-caption mb-3">Review daily attendance and working hours.</p><span class="section-link">View attendance →</span></div></div></a></div>
           <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/leave/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-amber mb-3">◷</span><h3 class="section-title">Leave Requests</h3><p class="section-caption mb-3">Review leave requests and approval status.</p><span class="section-link">Review requests →</span></div></div></a></div>
-          <div class="col-sm-6 col-xl-6"><a href="/admin-dashboard/payroll/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-purple mb-3">＄</span><h3 class="section-title">Payroll & Salary Slips</h3><p class="section-caption mb-3">Download PDF salary slips and send email statements to employees.</p><span class="section-link">Manage payroll →</span></div></div></a></div>
-          <div class="col-sm-12 col-xl-6"><a href="{% url 'holiday_list' %}" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-blue mb-3">✦</span><h3 class="section-title">Company Holiday Calendar</h3><p class="section-caption mb-3">Official national holidays, festivals & off-days ({{ upcoming_holidays_count|default:0 }} upcoming).</p><span class="section-link">Manage holiday calendar →</span></div></div></a></div>
+          <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/payroll/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-purple mb-3">＄</span><h3 class="section-title">Payroll & Salary Slips</h3><p class="section-caption mb-3">Download PDF salary slips and send email statements to employees.</p><span class="section-link">Manage payroll →</span></div></div></a></div>
+          <div class="col-sm-6 col-xl-4"><a href="{% url 'holiday_list' %}" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-blue mb-3">✦</span><h3 class="section-title">Company Holiday Calendar</h3><p class="section-caption mb-3">Official national holidays, festivals & off-days ({{ upcoming_holidays_count|default:0 }} upcoming).</p><span class="section-link">Manage holiday calendar →</span></div></div></a></div>
+          <div class="col-sm-12 col-xl-4"><a href="{% url 'ats_dashboard' %}" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-green mb-3">★</span><h3 class="section-title">AI Resume Screening (ATS)</h3><p class="section-caption mb-3">Screen PDF/DOCX resumes with spaCy &amp; BERT NLP and auto-shortlist top talent.</p><span class="section-link">Open AI ATS →</span></div></div></a></div>
         </div>
         <footer class="text-center text-secondary small py-3">WorkEase · Employee Management System</footer>
       </div>
