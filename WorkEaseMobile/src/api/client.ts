@@ -1,7 +1,6 @@
 import { getAuthToken, clearAuthToken } from "../storage/secureToken";
 
-// Tamara Render backend no real URL mukvo
-// Jo tamara Django routes /api/ vagar na hoy (e.g. /auth/login/), to "/api" kadhi ne "https://workease-2p6c.onrender.com" rakhjo
+// Render backend no live URL
 export const API_BASE_URL = "https://workease-2p6c.onrender.com/api";
 
 // Render free tier sleep mathi wake thay tyare timeout na aave te mate 45 seconds
@@ -33,8 +32,7 @@ export async function apiRequest<T>(
     };
 
     if (token) {
-      // Jo backend DRF TokenAuth use kare to `Bearer ` badli ne `Token ` kari devu
-      headers.Authorization = `Bearer ${token}`;
+      headers.Authorization = `Token ${token}`;
     }
 
     const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
@@ -50,15 +48,21 @@ export async function apiRequest<T>(
 
     if (response.status === 401) {
       await clearAuthToken();
-      throw new ApiError("Session expired. Please log in again.", 401, "UNAUTHORIZED");
+      throw new ApiError(
+        data.detail || "Session expired. Please log in again.",
+        401,
+        "UNAUTHORIZED"
+      );
     }
 
     if (!response.ok) {
-      throw new ApiError(
-        data.detail || data.message || "Request failed.",
-        response.status,
-        data.code
-      );
+      const serverMsg =
+        data.detail ||
+        data.message ||
+        data.error ||
+        (Array.isArray(data.non_field_errors) ? data.non_field_errors[0] : null) ||
+        "Request failed.";
+      throw new ApiError(`${serverMsg} (HTTP ${response.status})`, response.status, data.code);
     }
 
     return data as T;
