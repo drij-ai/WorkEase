@@ -6,6 +6,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 from .api_views import (
+    MobileLoginView,
     EmployeeViewSet,
     AttendanceViewSet,
     LeaveViewSet,
@@ -29,6 +30,7 @@ router.register(r'ats/jobs', JobPostingViewSet, basename='ats-job')
 router.register(r'ats/candidates', CandidateApplicationViewSet, basename='ats-candidate')
 
 urlpatterns = [
+    path('auth/login/', MobileLoginView.as_view(), name='mobile-login'),
     path('v1/', include(router.urls)),
     path('schema/', SpectacularAPIView.as_view(), name='schema'),
     path('docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

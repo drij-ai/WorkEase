@@ -131,6 +131,7 @@ if os.environ.get('VERCEL') or vercel_hostname or vercel_project_prod_url:
 # Application definition
 
 INSTALLED_APPS = [
+    'rest_framework.authtoken',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -313,6 +314,7 @@ PAYMENT_GATEWAY_CURRENCY = os.environ.get('PAYMENT_GATEWAY_CURRENCY', 'INR').str
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.BasicAuthentication',
     ],
