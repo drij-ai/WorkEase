@@ -5,6 +5,7 @@ from django.contrib.auth import views as auth_views
 urlpatterns = [
     path('', views.home, name='home'),
     path('login/', views.login_view, name='login'),
+    path('forgot-password/', views.forgot_password_view, name='forgot_password'),
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('admin-dashboard/', views.admin_dashboard, name='admin_dashboard'),
@@ -31,6 +32,12 @@ urlpatterns = [
     ),
 
     path(
+        'admin-dashboard/users/<int:user_id>/toggle-role/',
+        views.toggle_user_role,
+        name='toggle_user_role'
+    ),
+
+    path(
         'admin-dashboard/users/<int:user_id>/reset-password/',
         views.reset_user_password,
         name='reset_user_password'
@@ -40,6 +47,21 @@ urlpatterns = [
         'admin-dashboard/attendance/',
         views.attendance_list,
         name='attendance_list'
+    ),
+    path(
+        'admin-dashboard/attendance/add/',
+        views.admin_attendance_add,
+        name='admin_attendance_add'
+    ),
+    path(
+        'admin-dashboard/attendance/<int:attendance_id>/edit/',
+        views.admin_attendance_edit,
+        name='admin_attendance_edit'
+    ),
+    path(
+        'admin-dashboard/attendance/<int:attendance_id>/delete/',
+        views.admin_attendance_delete,
+        name='admin_attendance_delete'
     ),
 
     path(
@@ -195,6 +217,8 @@ urlpatterns = [
     path('biometric/register/verify/', views.biometric_register_verify, name='biometric_register_verify'),
     path('biometric/auth/options/', views.biometric_auth_options, name='biometric_auth_options'),
     path('biometric/auth/verify/', views.biometric_auth_verify, name='biometric_auth_verify'),
+    path('admin-dashboard/biometrics/', views.admin_biometric_list, name='admin_biometric_list'),
+    path('admin-dashboard/biometrics/<int:cred_id>/delete/', views.admin_biometric_delete, name='admin_biometric_delete'),
 
     # AI-Powered Resume Screening (ATS) Routes
     path('admin-dashboard/ats/', views.ats_dashboard, name='ats_dashboard'),

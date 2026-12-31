@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="WorkEase Admin Dashboard - Workforce overview, employee attendance, leaves, payroll and locations.">
+  <meta name="description" content="WorkEase Admin Dashboard - Workforce overview, attendance, leaves, payroll and locations.">
   <meta name="theme-color" content="#102a4c">
   <title>WorkEase Admin Dashboard</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -11,18 +11,135 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <style>
-    :root{--navy:#102a4c;--navy-2:#173b66;--blue:#2563eb;--blue-soft:#eaf2ff;--page:#f4f7fc;--text:#172b4d;--muted:#53627a;--line:#e7edf5;--card-shadow:0 5px 18px rgba(15,42,76,.055)}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--page);color:var(--text);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px}
-    .app-shell{min-height:100vh}
+    :root {
+      --navy: #102a4c;
+      --navy-2: #0b1d35;
+      --blue: #2563eb;
+      --blue-soft: #eaf2ff;
+      --page: #f4f7fc;
+      --text: #172b4d;
+      --muted: #53627a;
+      --line: #e7edf5;
+      --card-shadow: 0 5px 18px rgba(15, 42, 76, 0.055);
+    }
+
+    html { scroll-behavior: smooth; }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+    }
+
+    .app-shell { min-height: 100vh; }
+
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Topbar with Logo on Top-Left */
+    .topbar {
+      background: #ffffff;
+      padding: 14px 28px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      min-height: 72px;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+    }
+
+    .topbar-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--navy);
+      min-width: 0;
+    }
+
+    .brand-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #3568f5, #2448c8);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .topbar-brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      line-height: 1.1;
+      color: var(--navy);
+    }
+
+    .topbar-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f7f9fc;
+      border: 1px solid var(--line);
+      padding: 7px 12px;
+      border-radius: 12px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Right Sidebar */
     .sidebar {
-      background: linear-gradient(180deg, var(--navy), #0b1d35);
+      background: linear-gradient(180deg, var(--navy), var(--navy-2));
       color: #e8eef8;
       padding: 18px 14px !important;
-      border-right: 1px solid rgba(255, 255, 255, .06);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
       scrollbar-width: thin;
       scrollbar-color: rgba(255, 255, 255, 0.35) rgba(10, 25, 48, 0.6);
     }
+
     @media (min-width: 992px) {
       .sidebar {
         position: sticky;
@@ -34,623 +151,595 @@
         align-self: flex-start;
       }
     }
-    .sidebar::-webkit-scrollbar {
-      width: 6px;
-    }
-    .sidebar::-webkit-scrollbar-track {
-      background: rgba(10, 25, 48, 0.6);
-      border-radius: 6px;
-    }
-    .sidebar::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.28);
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .sidebar::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.5);
-    }
-    .sidebar nav {
-      padding-bottom: 24px;
-    }
-    .brand{display:flex;align-items:center;gap:10px;padding:10px 9px 22px;margin-bottom:18px;color:#fff;font-size:22px;font-weight:750;letter-spacing:-.5px;border-bottom:1px solid rgba(255,255,255,.12)}
-    .brand-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#3568f5,#2448c8);color:#fff;font-size:18px;box-shadow:0 4px 12px rgba(37,99,235,.28)}
-    .brand-icon svg{width:22px;height:22px}
-    .menu-heading{padding:13px 10px 7px;color:#8fa6c5;font-size:10px;font-weight:750;letter-spacing:1.15px}
-    .sidebar a{display:flex;align-items:center;gap:11px;padding:10px 11px;margin:4px 0;border-radius:9px;color:#c0cde0;text-decoration:none;font-size:13px;font-weight:550;transition:background .18s ease,color .18s ease}
-    .sidebar a:hover{background:rgba(255,255,255,.09);color:#fff}
-    .sidebar a.active{background:linear-gradient(90deg,#2e76ef,#2563eb);color:#fff;box-shadow:0 5px 14px rgba(37,99,235,.23)}
-    .menu-icon{width:20px;display:inline-flex;justify-content:center;flex-shrink:0;font-size:16px;color:inherit}
-    .main-area{min-width:0}
-    .topbar{background:#fff;padding:15px 28px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:72px}
-    .topbar-subtitle{color:var(--muted);font-size:12px}
-    .user-chip{display:flex;align-items:center;gap:10px;background:#f7f9fc;border:1px solid var(--line);padding:8px 12px;border-radius:12px;color:var(--text);white-space:nowrap}
-    .user-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--blue-soft);color:var(--blue);font-weight:800}
-    .dashboard-content{padding:27px}
-    .page-title{font-size:25px;font-weight:750;letter-spacing:-.7px;margin:0 0 5px;color:#152b4b}
-    .page-subtitle{color:var(--muted);margin:0;font-size:13px}
-    .eyebrow{color:var(--blue);font-size:10px;letter-spacing:1.15px;text-transform:uppercase;font-weight:800;margin-bottom:7px}
-    .stat-card,.section-card{height:100%;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--card-shadow);transition:transform .18s ease,box-shadow .18s ease}
-    .stat-card:hover,.section-card:hover{transform:translateY(-2px);box-shadow:0 9px 25px rgba(15,42,76,.09)}
-    .stat-card .card-body{padding:19px}
-    .stat-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
-    .stat-label{font-size:12px;font-weight:650;color:#62748b;margin:0}
-    .stat-icon{width:39px;height:39px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:18px}
-    .icon-blue{background:#eaf2ff;color:#2563eb}.icon-green{background:#e4f8ef;color:#139766}.icon-red{background:#fff0f0;color:#e34b58}.icon-amber{background:#fff4df;color:#d98a12}.icon-purple{background:#f1eaff;color:#7c4dce}
-    .stat-number{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.8px;color:#142c4d;margin-bottom:9px}
-    .stat-foot{font-size:11px;color:var(--muted)}
-    .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:currentColor}
-    .section-card .card-body{padding:21px}
-    .section-title{font-size:15px;font-weight:750;color:#1a3152;margin:0}
-    .section-caption{font-size:12px;color:var(--muted);margin-top:5px}
-    .section-link{font-size:12px;color:var(--blue);text-decoration:none;font-weight:650;white-space:nowrap}
-    .section-link:hover{text-decoration:underline}
-    .payroll-amount{font-size:28px;font-weight:800;letter-spacing:-.8px;margin:12px 0 4px;color:#142c4d}
 
-    .quick-action{display:flex;align-items:center;gap:9px;padding:12px 11px;border:1px solid var(--line);border-radius:11px;color:#30445f;text-decoration:none;background:#fff;font-size:12px;font-weight:650;min-height:48px;transition:all .18s ease}
-    .quick-action:hover{border-color:#b8d2ff;background:#f8fbff;color:var(--blue);transform:translateY(-1px)}
-    .quick-action .action-icon{width:29px;height:29px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
-    .location-item{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe;min-width:0}
-    .location-name{font-size:11px;font-weight:700;color:#30445f}.location-desc{font-size:10px;color:var(--muted);margin-top:2px}
-    .table{margin-bottom:0;vertical-align:middle}
-    .table thead th{background:#f5f8fd;color:#6a7d95;font-size:10px;text-transform:uppercase;letter-spacing:.55px;font-weight:750;border-bottom:1px solid var(--line);padding:12px 14px;white-space:nowrap}
-    .table tbody td{padding:13px 14px;border-color:#eef2f7;color:#40536c;font-size:12px}
-    .table tbody tr:last-child td{border-bottom:0}
-    .employee-name{font-weight:700;color:#1b3151}.employee-email{font-size:10px;color:#8a99ad;margin-top:3px}
-    .btn{border-radius:9px;font-size:12px;font-weight:650;padding:9px 13px}
-    .btn-primary{background:var(--blue);border-color:var(--blue)}.btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8}
-    .btn-outline-primary{color:var(--blue);border-color:#d2e0f8}.btn-outline-primary:hover{background:var(--blue);border-color:var(--blue)}
-    @media(max-width:991.98px){.sidebar{min-height:auto;padding:12px!important}.brand{padding:8px 8px 13px;margin-bottom:8px}.sidebar nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.menu-heading{grid-column:1/-1}.dashboard-content{padding:18px}.topbar{padding:13px 18px}}
-    @media(max-width:575.98px){.topbar{align-items:flex-start;flex-direction:column;padding:13px 16px}.dashboard-content{padding:15px}.page-title{font-size:22px}.stat-number{font-size:26px}.user-chip{white-space:normal}.section-card .card-body{padding:16px}.brand{font-size:20px}}
-
-    
-.menu-logout {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 12px 16px;
-    background: transparent;
-    border: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    border-radius: 8px;
-}
-
-.menu-logout:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.menu-logout .menu-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-
-/* Responsive dashboard improvements */
-@media (max-width: 767.98px) {
-    .sidebar nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .dashboard-content {
-        padding: 14px;
-    }
-
-    .stat-card {
-        aspect-ratio: 1 / 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        border-radius: 14px;
-    }
-
-    .stat-card .card-body {
-        padding: 10px 8px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        align-items: center;
-        text-align: center;
-        height: 100%;
-    }
-
-    .stat-card .stat-top {
-        display: flex;
-        flex-direction: column-reverse;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        margin-bottom: 0;
-        width: 100%;
-    }
-
-    .stat-card .stat-label {
-        font-size: 11px;
-        font-weight: 700;
-        margin: 0;
-        line-height: 1.2;
-        text-align: center;
-    }
-
-    .stat-card .stat-icon {
-        width: 32px;
-        height: 32px;
-        font-size: 15px;
-        margin: 0;
-        border-radius: 9px;
-    }
-
-    .stat-card .stat-number {
-        font-size: 22px;
-        line-height: 1;
-        margin: 2px 0;
-        font-weight: 800;
-        overflow-wrap: anywhere;
-    }
-
-    .stat-card .stat-foot {
-        font-size: 9.5px;
-        line-height: 1.1;
-        text-align: center;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-        margin: 0;
-    }
-
-    .section-card {
-        overflow: hidden;
-    }
-
-    .table-responsive {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .quick-action {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-}
-
-@media (max-width: 400px) {
-    .sidebar nav {
-        grid-template-columns: 1fr;
-    }
-
-    .topbar {
-        gap: 10px;
-    }
-
-    .page-title {
-        font-size: 20px;
-    }
-
-    .stat-number {
-        font-size: 23px;
-    }
-}
-
-
-/* Better mobile sidebar spacing */
-@media (max-width: 767.98px) {
-    .sidebar {
-        min-height: auto;
-        padding: 12px !important;
-    }
-
-    .brand {
-        padding: 8px 8px 14px;
-        margin-bottom: 10px;
-        font-size: 20px;
-    }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-track { background: rgba(10, 25, 48, 0.6); border-radius: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); border-radius: 6px; }
+    .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.5); }
 
     .sidebar nav {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-bottom: 12px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 14px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .sidebar-title {
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #9bb1cf;
+    }
+
+    .sidebar-close-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
 
     .menu-heading {
-        grid-column: 1 / -1;
-        padding: 10px 8px 5px;
+      padding: 12px 10px 6px;
+      color: #8fa6c5;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 1.15px;
     }
 
     .sidebar a {
-        padding: 10px 8px;
-        margin: 2px 0;
-        gap: 7px;
-        font-size: 12px;
-        min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 11px;
+      margin: 3px 0;
+      border-radius: 9px;
+      color: #c8d5e8;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 550;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+    .sidebar a:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+      transform: translateX(-2px);
+    }
+
+    .sidebar a.active {
+      background: linear-gradient(90deg, #2e76ef, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 5px 14px rgba(37, 99, 235, 0.25);
     }
 
     .menu-icon {
-        width: 18px;
-        font-size: 14px;
-    }
-}
-
-
-.mobile-menu-toggle {
-    display: none;
-    width: 42px;
-    height: 42px;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #fff;
-    color: #102a4c;
-    font-size: 22px;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-@media (max-width: 991.98px) {
-    .app-shell > .row {
-        position: relative;
+      width: 20px;
+      display: inline-flex;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 15px;
+      color: inherit;
     }
 
-    .sidebar {
+    .menu-logout {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px 11px;
+      margin-top: 4px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #fecaca;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 9px;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .menu-logout:hover {
+      background: rgba(239, 68, 68, 0.24);
+      color: #ffffff;
+    }
+
+    /* Main Workspace Content */
+    .dashboard-content {
+      padding: 26px 28px;
+      flex: 1;
+    }
+
+    .page-title {
+      font-size: 25px;
+      font-weight: 750;
+      letter-spacing: -0.6px;
+      margin: 0 0 4px;
+      color: #152b4b;
+    }
+
+    .page-subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .stat-link-wrap {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      height: 100%;
+    }
+
+    .stat-card, .section-card {
+      height: 100%;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .stat-link-wrap:hover .stat-card {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 26px rgba(15, 42, 76, 0.1);
+      border-color: #bfd5ff;
+    }
+
+    .section-card:hover {
+      box-shadow: 0 9px 25px rgba(15, 42, 76, 0.085);
+    }
+
+    .stat-card .card-body { padding: 19px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .stat-label { font-size: 12px; font-weight: 650; color: #62748b; margin: 0; }
+
+    .stat-icon {
+      width: 39px;
+      height: 39px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .icon-blue { background: #eaf2ff; color: #2563eb; }
+    .icon-green { background: #e4f8ef; color: #139766; }
+    .icon-red { background: #fff0f0; color: #e34b58; }
+    .icon-amber { background: #fff4df; color: #d98a12; }
+    .icon-purple { background: #f1eaff; color: #7c4dce; }
+
+    .stat-number {
+      font-size: 30px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      color: #142c4d;
+      margin-bottom: 8px;
+    }
+
+    .stat-foot { font-size: 11px; color: var(--muted); }
+    .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: currentColor; }
+
+    .section-card .card-body { padding: 21px; }
+    .section-title { font-size: 15px; font-weight: 750; color: #1a3152; margin: 0; }
+    .section-caption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .section-link { font-size: 12px; color: var(--blue); text-decoration: none; font-weight: 650; white-space: nowrap; }
+    .section-link:hover { text-decoration: underline; }
+
+    .quick-action {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: #30445f;
+      text-decoration: none;
+      background: #ffffff;
+      font-size: 12.5px;
+      font-weight: 650;
+      min-height: 50px;
+      transition: all 0.16s ease;
+    }
+
+    .quick-action:hover {
+      border-color: #b8d2ff;
+      background: #f8fbff;
+      color: var(--blue);
+      transform: translateY(-2px);
+    }
+
+    .quick-action .action-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Mobile Drawer Backdrop */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 29, 53, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 1040;
+    }
+    .sidebar-backdrop.show { display: block; }
+
+    .mobile-menu-toggle {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      background: #ffffff;
+      color: #102a4c;
+      font-size: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 991.98px) {
+      .sidebar {
         display: none;
-    }
+      }
 
-    .sidebar.mobile-open {
+      .sidebar.mobile-open {
         display: block;
         position: fixed;
         z-index: 1050;
         top: 0;
-        left: 0;
+        right: 0;
+        left: auto;
         width: min(300px, 85vw);
         height: 100vh;
         max-height: 100vh;
         overflow-y: auto;
         overflow-x: hidden;
-        box-shadow: 12px 0 35px rgba(15, 42, 76, .35);
-    }
+        box-shadow: -12px 0 35px rgba(15, 42, 76, 0.35);
+      }
 
-    .sidebar.mobile-open nav {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .sidebar.mobile-open .menu-heading {
-        padding: 13px 10px 7px;
-    }
-
-    .sidebar.mobile-open a,
-    .sidebar.mobile-open .menu-logout {
-        padding: 12px;
-    }
-
-    .mobile-menu-toggle {
+      .sidebar-close-btn {
         display: inline-flex;
-        align-items: center;
-        justify-content: center;
+      }
+
+      .mobile-menu-toggle {
+        display: inline-flex;
+      }
+
+      .topbar { padding: 12px 16px; }
+      .dashboard-content { padding: 18px 16px; }
     }
 
-    .topbar {
-        justify-content: flex-start;
-        flex-wrap: wrap;
+    @media (max-width: 575.98px) {
+      .user-chip { display: none; }
+      .page-title { font-size: 22px; }
+      .stat-number { font-size: 25px; }
     }
-
-    .topbar > div:last-child {
-        margin-left: auto;
-    }
-}
-
-
-/* Mobile topbar alignment */
-@media (max-width: 575.98px) {
-    .topbar {
-        display: grid;
-        grid-template-columns: 44px minmax(0, 1fr);
-        align-items: center;
-        gap: 12px;
-        padding: 16px;
-    }
-
-    .mobile-menu-toggle {
-        grid-column: 1;
-        grid-row: 1;
-        width: 44px;
-        height: 44px;
-    }
-
-    .topbar > div:first-of-type {
-        grid-column: 2;
-        grid-row: 1;
-        min-width: 0;
-    }
-
-    .topbar > div:first-of-type .fw-bold {
-        font-size: 15px;
-    }
-
-    .topbar-subtitle {
-        font-size: 11px;
-        line-height: 1.4;
-        margin-top: 3px;
-    }
-
-    .user-chip {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        width: 100%;
-        min-width: 0;
-        padding: 12px;
-        gap: 10px;
-    }
-
-    .user-chip > span:last-child {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .user-avatar {
-        flex-shrink: 0;
-    }
-}
-
-/* Final mobile layout polish */
-@media (max-width: 575.98px) {
-    .topbar {
-        padding: 14px;
-        gap: 10px;
-    }
-
-    .user-chip {
-        padding: 10px 12px;
-        border-radius: 14px;
-    }
-
-    .user-avatar {
-        width: 36px;
-        height: 36px;
-    }
-
-    .dashboard-content {
-        padding: 18px 14px;
-    }
-
-    .dashboard-content > .d-flex:first-child {
-        gap: 12px !important;
-        margin-bottom: 20px !important;
-    }
-
-    .page-title {
-        font-size: 23px;
-        line-height: 1.25;
-        letter-spacing: -0.5px;
-    }
-
-    .page-subtitle {
-        font-size: 12px;
-        line-height: 1.5;
-    }
-
-    .dashboard-content .row.g-3 {
-        --bs-gutter-y: 12px;
-    }
-
-    .stat-card .card-body {
-        padding: 16px;
-    }
-
-    .stat-top {
-        margin-bottom: 12px;
-    }
-
-    .stat-number {
-        font-size: 27px;
-        margin-bottom: 7px;
-    }
-
-    .stat-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 11px;
-    }
-
-    .stat-foot {
-        font-size: 11px;
-        line-height: 1.5;
-    }
-
-    .section-card .card-body {
-        padding: 16px;
-    }
-}
-
-
-
-/* Quick Actions - mobile responsive fix */
-@media (max-width: 575.98px) {
-    .quick-action {
-        padding: 10px !important;
-        gap: 8px !important;
-        font-size: 13px !important;
-        line-height: 1.3;
-    }
-
-    .quick-action .action-icon {
-        width: 36px;
-        height: 36px;
-        min-width: 36px;
-        font-size: 18px;
-    }
-
-    .quick-action > span:last-child {
-        font-size: 13px;
-        overflow-wrap: normal;
-        word-break: normal;
-    }
-}
-
-
-@media (max-width: 575.98px) {
-    .quick-action {
-        box-sizing: border-box;
-        min-width: 0;
-        padding: 10px !important;
-        gap: 8px !important;
-        font-size: 12px !important;
-    }
-
-    .quick-action > span:last-child {
-        min-width: 0;
-        font-size: 12px;
-        line-height: 1.3;
-    }
-
-    .quick-action .action-icon {
-        width: 34px;
-        height: 34px;
-        min-width: 34px;
-        flex-shrink: 0;
-    }
-}
-
-
   </style>
 </head>
 <body>
-<div class="container-fluid app-shell">
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="container-fluid app-shell px-0">
   <div class="row g-0">
-   <aside class="col-lg-2 sidebar" id="adminSidebar">
-      <div class="brand"><span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span><span>WorkEase</span></div>
-      <nav aria-label="Admin navigation">
-        <div class="menu-heading">MAIN MENU</div>
-        <a href="/admin-dashboard/" class="active"><span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span><span>Dashboard</span></a>
-        <a href="/admin-dashboard/employees/"><span class="menu-icon"><i class="bi bi-people-fill"></i></span><span>Employees</span></a>
-        <a href="/admin-dashboard/users/"><span class="menu-icon"><i class="bi bi-person-badge-fill"></i></span><span>Users</span></a>
-        <a href="/admin-dashboard/attendance/"><span class="menu-icon"><i class="bi bi-calendar-check-fill"></i></span><span>Attendance</span></a>
-        <a href="{% url 'admin_regularizations' %}"><span class="menu-icon"><i class="bi bi-clock-history"></i></span><span>Regularization{% if pending_regularizations_count %} <span class="badge bg-warning text-dark ms-1" style="font-size:10px;">{{ pending_regularizations_count }}</span>{% endif %}</span></a>
-        <a href="/admin-dashboard/leave/"><span class="menu-icon"><i class="bi bi-calendar-minus-fill"></i></span><span>Leave</span></a>
-        <a href="/admin-dashboard/payroll/"><span class="menu-icon"><i class="bi bi-cash-stack"></i></span><span>Payroll</span></a>
-        <a href="/admin-dashboard/work-locations/"><span class="menu-icon"><i class="bi bi-geo-alt-fill"></i></span><span>Work Locations</span></a>
-        <a href="{% url 'holiday_list' %}"><span class="menu-icon"><i class="bi bi-calendar-event-fill"></i></span><span>Holidays</span></a>
-        <a href="{% url 'ats_dashboard' %}"><span class="menu-icon"><i class="bi bi-file-earmark-person-fill"></i></span><span>Resume Screening</span></a>
-        <div class="menu-heading">SYSTEM</div>
-        
-<a href="/admin/"><span class="menu-icon"><i class="bi bi-gear-fill"></i></span><span>Django Admin</span></a>
 
-<form method="post" action="{% url 'logout' %}">
-    {% csrf_token %}
-    <button type="submit" class="menu-logout">
-        <span class="menu-icon"><i class="bi bi-box-arrow-right"></i></span><span>Logout</span>
-    </button>
-</form>
-     </nav>
-    </aside>
-
+    <!-- Left/Main Workspace -->
     <main class="col-lg-10 main-area">
       <header class="topbar">
-        <button
-    type="button"
-    class="mobile-menu-toggle"
-    id="mobileMenuToggle"
-    aria-label="Toggle navigation"
-    aria-controls="adminSidebar"
-    aria-expanded="false">
-    <i class="bi bi-list"></i>
-</button>
-        <div>
-          <div class="fw-bold">WorkEase <span class="text-secondary fw-normal">/ Admin Portal</span></div>
-          <div class="topbar-subtitle">Employee Management System</div>
+        <!-- Brand Logo on Top-Left -->
+        <a href="{% url 'admin_dashboard' %}" class="topbar-brand">
+          <span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span>
+          <span>
+            <span class="topbar-brand-title d-block">WorkEase</span>
+            <span class="topbar-subtitle d-block">Admin Portal</span>
+          </span>
+        </a>
+
+        <div class="topbar-actions">
+          <div class="user-chip">
+            <span class="user-avatar">{{ request.user.username|first|upper }}</span>
+            <span>
+              <strong>Welcome, {{ request.user.username }}</strong><br>
+              <small class="text-secondary">Administrator</small>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            class="mobile-menu-toggle"
+            id="mobileMenuToggle"
+            aria-label="Open menu"
+            aria-controls="adminSidebar"
+            aria-expanded="false">
+            <i class="bi bi-list"></i>
+          </button>
         </div>
-        <div class="user-chip"><span class="user-avatar">{{ request.user.username|first|upper }}</span><span><strong>Welcome, {{ request.user.username }}</strong><br><small class="text-secondary">Administrator</small></span></div>
       </header>
 
       <div class="dashboard-content">
-        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-          <div><div class="eyebrow">OVERVIEW</div><h1 class="page-title">Admin Dashboard</h1><p class="page-subtitle">Workforce attendance, leaves, and payroll summary.</p></div>
-        </div>
-
-        <div class="row g-2 g-md-3 mb-4">
-          <div class="col-6 col-sm-6 col-xl-3"><div class="card stat-card"><div class="card-body"><div class="stat-top"><p class="stat-label">Total Employees</p><span class="stat-icon icon-blue"><i class="bi bi-people-fill"></i></span></div><div class="stat-number">{{ total_employees }}</div><div class="stat-foot"><span class="status-dot text-primary"></span>Employees in organization</div></div></div></div>
-          <div class="col-6 col-sm-6 col-xl-3"><div class="card stat-card"><div class="card-body"><div class="stat-top"><p class="stat-label">Present Today</p><span class="stat-icon icon-green"><i class="bi bi-check-circle-fill"></i></span></div><div class="stat-number text-success">{{ present_today }}</div><div class="stat-foot"><span class="status-dot text-success"></span>Marked present today</div></div></div></div>
-          <div class="col-6 col-sm-6 col-xl-3"><div class="card stat-card"><div class="card-body"><div class="stat-top"><p class="stat-label">Absent Today</p><span class="stat-icon icon-red"><i class="bi bi-x-circle-fill"></i></span></div><div class="stat-number text-danger">{{ absent_today }}</div><div class="stat-foot"><span class="status-dot text-danger"></span>Attendance overview</div></div></div></div>
-          <div class="col-6 col-sm-6 col-xl-3"><div class="card stat-card"><div class="card-body"><div class="stat-top"><p class="stat-label">Pending Leaves</p><span class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></span></div><div class="stat-number" style="color:#d98a12">{{ pending_leaves }}</div><div class="stat-foot"><span class="status-dot" style="color:#d98a12"></span>Awaiting approval</div></div></div></div>
-        </div>
-
-        <div class="row g-3 mb-4">
-          <div class="col-xl-6"><section class="card section-card"><div class="card-body">
-            <div class="d-flex justify-content-between align-items-start gap-3 mb-3"><div><h2 class="section-title">Payroll Overview</h2><div class="section-caption">Current month payroll summary</div></div><a href="/admin-dashboard/payroll/" class="section-link">View payroll →</a></div>
-            <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3" style="background:#f5f8ff;border:1px solid #e5edfc"><span class="stat-icon icon-purple"><i class="bi bi-cash-stack"></i></span><div><div class="section-caption">Monthly payroll total</div><div class="stat-number mb-0">₹{{ monthly_payroll }}</div></div></div>
-            <p class="section-caption mb-0">Manage employee payrolls, salary slips, and payments from the Payroll section.</p>
-          </div></section></div>
-          <div class="col-xl-6"><section class="card section-card"><div class="card-body">
-            <div class="d-flex justify-content-between align-items-start gap-3 mb-3"><div><h2 class="section-title">Work Locations</h2><div class="section-caption">Configured office and work locations</div></div><a href="/admin-dashboard/work-locations/" class="section-link">Manage →</a></div>
-            <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3" style="background:#f5f8ff;border:1px solid #e5edfc"><span class="stat-icon icon-blue"><i class="bi bi-geo-alt-fill"></i></span><div><div class="section-caption">Total configured locations</div><div class="stat-number mb-0">{{ total_locations }}</div></div></div>
-            <p class="section-caption mb-0">Manage workplace locations and their settings from the Work Locations section.</p>
-          </div></section></div>
-        </div>
-
-        <section class="card section-card mb-4"><div class="card-body">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div><h2 class="section-title">Quick Actions</h2><div class="section-caption">Jump straight to a common task</div></div></div>
-          <div class="row g-2">
-            <div class="col-6 col-md-3"><a href="/admin-dashboard/employees/add/" class="quick-action"><span class="action-icon icon-blue"><i class="bi bi-person-plus-fill"></i></span><span>Add Employee</span></a></div>
-            <div class="col-6 col-md-3"><a href="/admin-dashboard/attendance/" class="quick-action"><span class="action-icon icon-green"><i class="bi bi-calendar-check-fill"></i></span><span>Attendance</span></a></div>
-            <div class="col-6 col-md-3"><a href="/admin-dashboard/leave/" class="quick-action"><span class="action-icon icon-purple"><i class="bi bi-calendar-minus-fill"></i></span><span>Leave Requests</span></a></div>
-            <div class="col-6 col-md-3"><a href="{% url 'ats_dashboard' %}" class="quick-action"><span class="action-icon icon-amber"><i class="bi bi-file-earmark-person-fill"></i></span><span>Resume Screening</span></a></div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+          <div>
+            <h1 class="page-title">Admin Dashboard</h1>
+            <p class="page-subtitle">Workforce attendance, leaves, and payroll overview.</p>
           </div>
-        </div></section>
-
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div><h2 class="section-title">Manage your workforce</h2><div class="section-caption">Open a section to view and manage its records.</div></div></div>
-        <div class="row g-3 mb-4">
-          <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/employees/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-blue mb-3"><i class="bi bi-people-fill"></i></span><h3 class="section-title">Employees</h3><p class="section-caption mb-3">View employee profiles and manage your team.</p><span class="section-link">Manage employees →</span></div></div></a></div>
-          <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/attendance/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-green mb-3"><i class="bi bi-calendar-check-fill"></i></span><h3 class="section-title">Attendance</h3><p class="section-caption mb-3">Review daily attendance and working hours.</p><span class="section-link">View attendance →</span></div></div></a></div>
-          <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/leave/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-amber mb-3"><i class="bi bi-calendar-minus-fill"></i></span><h3 class="section-title">Leave Requests</h3><p class="section-caption mb-3">Review leave requests and approval status.</p><span class="section-link">Review requests →</span></div></div></a></div>
-          <div class="col-sm-6 col-xl-4"><a href="/admin-dashboard/payroll/" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-purple mb-3"><i class="bi bi-cash-stack"></i></span><h3 class="section-title">Payroll & Salary Slips</h3><p class="section-caption mb-3">Download PDF salary slips and send email statements to employees.</p><span class="section-link">Manage payroll →</span></div></div></a></div>
-          <div class="col-sm-6 col-xl-4"><a href="{% url 'holiday_list' %}" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-blue mb-3"><i class="bi bi-calendar-event-fill"></i></span><h3 class="section-title">Company Holiday Calendar</h3><p class="section-caption mb-3">Official national holidays, festivals & off-days ({{ upcoming_holidays_count|default:0 }} upcoming).</p><span class="section-link">Manage holiday calendar →</span></div></div></a></div>
-          <div class="col-sm-12 col-xl-4"><a href="{% url 'ats_dashboard' %}" class="text-decoration-none"><div class="card section-card"><div class="card-body"><span class="stat-icon icon-green mb-3"><i class="bi bi-file-earmark-person-fill"></i></span><h3 class="section-title">Resume Screening (ATS)</h3><p class="section-caption mb-3">Review uploaded PDF and DOCX resumes and shortlist matching candidates.</p><span class="section-link">Open ATS →</span></div></div></a></div>
+          <a href="{% url 'employee_add' %}" class="btn btn-primary px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2">
+            <i class="bi bi-person-plus-fill"></i>
+            <span>Add Employee</span>
+          </a>
         </div>
-        <footer class="text-center text-secondary small py-3">WorkEase · Employee Management System</footer>
+
+        <!-- Clickable Summary Stat Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-xl-3">
+            <a href="{% url 'employee_list' %}" class="stat-link-wrap">
+              <div class="card stat-card">
+                <div class="card-body">
+                  <div class="stat-top">
+                    <p class="stat-label">Total Employees</p>
+                    <span class="stat-icon icon-blue"><i class="bi bi-people-fill"></i></span>
+                  </div>
+                  <div class="stat-number">{{ total_employees }}</div>
+                  <div class="stat-foot"><span class="status-dot text-primary"></span>View directory</div>
+                </div>
+              </div>
+            </a>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <a href="{% url 'attendance_list' %}?status=Present" class="stat-link-wrap">
+              <div class="card stat-card">
+                <div class="card-body">
+                  <div class="stat-top">
+                    <p class="stat-label">Present Today</p>
+                    <span class="stat-icon icon-green"><i class="bi bi-check-circle-fill"></i></span>
+                  </div>
+                  <div class="stat-number text-success">{{ present_today }}</div>
+                  <div class="stat-foot"><span class="status-dot text-success"></span>Marked present today</div>
+                </div>
+              </div>
+            </a>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <a href="{% url 'attendance_list' %}?status=Absent" class="stat-link-wrap">
+              <div class="card stat-card">
+                <div class="card-body">
+                  <div class="stat-top">
+                    <p class="stat-label">Absent Today</p>
+                    <span class="stat-icon icon-red"><i class="bi bi-x-circle-fill"></i></span>
+                  </div>
+                  <div class="stat-number text-danger">{{ absent_today }}</div>
+                  <div class="stat-foot"><span class="status-dot text-danger"></span>Review attendance</div>
+                </div>
+              </div>
+            </a>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <a href="{% url 'admin_leave_list' %}" class="stat-link-wrap">
+              <div class="card stat-card">
+                <div class="card-body">
+                  <div class="stat-top">
+                    <p class="stat-label">Pending Leaves</p>
+                    <span class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></span>
+                  </div>
+                  <div class="stat-number" style="color:#d98a12">{{ pending_leaves }}</div>
+                  <div class="stat-foot"><span class="status-dot" style="color:#d98a12"></span>Awaiting review</div>
+                </div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Operational Overview -->
+        <div class="row g-3 mb-4">
+          <div class="col-xl-6">
+            <section class="card section-card">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                  <div>
+                    <h2 class="section-title">Payroll Overview</h2>
+                    <div class="section-caption">Current month salary total</div>
+                  </div>
+                  <a href="{% url 'admin_payroll_list' %}" class="section-link">Manage payroll →</a>
+                </div>
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-2" style="background:#f5f8ff;border:1px solid #e5edfc">
+                  <span class="stat-icon icon-purple"><i class="bi bi-cash-stack"></i></span>
+                  <div>
+                    <div class="section-caption mt-0">Monthly payroll total</div>
+                    <div class="stat-number mb-0">₹{{ monthly_payroll }}</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-xl-6">
+            <section class="card section-card">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                  <div>
+                    <h2 class="section-title">Work Locations &amp; Holidays</h2>
+                    <div class="section-caption">Office geofencing and company calendar</div>
+                  </div>
+                  <a href="{% url 'work_location_list' %}" class="section-link">Locations →</a>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <a href="{% url 'work_location_list' %}" class="text-decoration-none d-flex align-items-center gap-3 p-3 rounded-3" style="background:#f5f8ff;border:1px solid #e5edfc;color:inherit">
+                      <span class="stat-icon icon-blue"><i class="bi bi-geo-alt-fill"></i></span>
+                      <div>
+                        <div class="section-caption mt-0">Locations</div>
+                        <div class="stat-number mb-0" style="font-size:24px;">{{ total_locations }}</div>
+                      </div>
+                    </a>
+                  </div>
+                  <div class="col-6">
+                    <a href="{% url 'holiday_list' %}" class="text-decoration-none d-flex align-items-center gap-3 p-3 rounded-3" style="background:#f5f8ff;border:1px solid #e5edfc;color:inherit">
+                      <span class="stat-icon icon-green"><i class="bi bi-calendar-event-fill"></i></span>
+                      <div>
+                        <div class="section-caption mt-0">Holidays</div>
+                        <div class="stat-number mb-0" style="font-size:24px;">{{ upcoming_holidays_count|default:0 }}</div>
+                      </div>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <section class="card section-card">
+          <div class="card-body">
+            <div class="mb-3">
+              <h2 class="section-title">Quick Actions</h2>
+              <div class="section-caption">Common daily tasks</div>
+            </div>
+            <div class="row g-2">
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_attendance_add' %}" class="quick-action">
+                  <span class="action-icon icon-green"><i class="bi bi-calendar-plus-fill"></i></span>
+                  <span>Add Attendance</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_regularizations' %}" class="quick-action">
+                  <span class="action-icon icon-amber"><i class="bi bi-clock-history"></i></span>
+                  <span>Regularizations{% if pending_regularizations_count %} ({{ pending_regularizations_count }}){% endif %}</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'payroll_add' %}" class="quick-action">
+                  <span class="action-icon icon-purple"><i class="bi bi-receipt"></i></span>
+                  <span>Create Payroll</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'ats_dashboard' %}" class="quick-action">
+                  <span class="action-icon icon-blue"><i class="bi bi-file-earmark-person-fill"></i></span>
+                  <span>Resume Screening</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
+
+      <footer class="text-center text-secondary small py-3 border-top bg-white">
+        WorkEase &middot; Employee &amp; HR Management
+      </footer>
     </main>
+
+    <!-- Right-Side Navigation Sidebar -->
+    <aside class="col-lg-2 sidebar" id="adminSidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Menu</span>
+        <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close menu">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <nav aria-label="Admin navigation">
+        <div class="menu-heading">WORKFORCE</div>
+        <a href="{% url 'admin_dashboard' %}" class="active"><span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span><span>Dashboard</span></a>
+        <a href="{% url 'employee_list' %}"><span class="menu-icon"><i class="bi bi-people-fill"></i></span><span>Employees</span></a>
+        <a href="{% url 'user_management' %}"><span class="menu-icon"><i class="bi bi-person-badge-fill"></i></span><span>Users</span></a>
+        <a href="{% url 'ats_dashboard' %}"><span class="menu-icon"><i class="bi bi-file-earmark-person-fill"></i></span><span>Resume Screening</span></a>
+
+        <div class="menu-heading">OPERATIONS</div>
+        <a href="{% url 'attendance_list' %}"><span class="menu-icon"><i class="bi bi-calendar-check-fill"></i></span><span>Attendance</span></a>
+        <a href="{% url 'admin_regularizations' %}"><span class="menu-icon"><i class="bi bi-clock-history"></i></span><span>Regularization{% if pending_regularizations_count %} <span class="badge bg-warning text-dark ms-1" style="font-size:10px;">{{ pending_regularizations_count }}</span>{% endif %}</span></a>
+        <a href="{% url 'admin_leave_list' %}"><span class="menu-icon"><i class="bi bi-calendar-minus-fill"></i></span><span>Leave</span></a>
+        <a href="{% url 'admin_payroll_list' %}"><span class="menu-icon"><i class="bi bi-cash-stack"></i></span><span>Payroll</span></a>
+
+        <div class="menu-heading">SETTINGS</div>
+        <a href="{% url 'work_location_list' %}"><span class="menu-icon"><i class="bi bi-geo-alt-fill"></i></span><span>Work Locations</span></a>
+        <a href="{% url 'admin_biometric_list' %}"><span class="menu-icon"><i class="bi bi-fingerprint"></i></span><span>Biometric Devices</span></a>
+        <a href="{% url 'holiday_list' %}"><span class="menu-icon"><i class="bi bi-calendar-event-fill"></i></span><span>Holidays</span></a>
+
+        <div class="menu-heading mt-auto">ACCOUNT</div>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="menu-logout">
+            <span class="menu-icon"><i class="bi bi-box-arrow-right"></i></span><span>Logout</span>
+          </button>
+        </form>
+      </nav>
+    </aside>
+
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const button = document.getElementById("mobileMenuToggle");
+    const toggleBtn = document.getElementById("mobileMenuToggle");
+    const closeBtn = document.getElementById("sidebarCloseBtn");
     const sidebar = document.getElementById("adminSidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
 
-    if (!button || !sidebar) return;
+    if (!toggleBtn || !sidebar) return;
 
-    button.addEventListener("click", function () {
-        const isOpen = sidebar.classList.toggle("mobile-open");
-        button.setAttribute("aria-expanded", String(isOpen));
-        button.innerHTML = isOpen ? '<i class="bi bi-x-lg"></i>' : '<i class="bi bi-list"></i>';
+    function openSidebar() {
+        sidebar.classList.add("mobile-open");
+        if (backdrop) backdrop.classList.add("show");
+        toggleBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove("mobile-open");
+        if (backdrop) backdrop.classList.remove("show");
+        toggleBtn.setAttribute("aria-expanded", "false");
+    }
+
+    toggleBtn.addEventListener("click", function () {
+        if (sidebar.classList.contains("mobile-open")) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
     });
 
-    document.addEventListener("click", function (event) {
-        if (
-            window.innerWidth <= 991.98 &&
-            sidebar.classList.contains("mobile-open") &&
-            !sidebar.contains(event.target) &&
-            !button.contains(event.target)
-        ) {
-            sidebar.classList.remove("mobile-open");
-            button.setAttribute("aria-expanded", "false");
-            button.innerHTML = '<i class="bi bi-list"></i>';
-        }
+    if (closeBtn) closeBtn.addEventListener("click", closeSidebar);
+    if (backdrop) backdrop.addEventListener("click", closeSidebar);
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeSidebar();
     });
 
     window.addEventListener("resize", function () {
-        if (window.innerWidth > 991.98) {
-            sidebar.classList.remove("mobile-open");
-            button.setAttribute("aria-expanded", "false");
-            button.innerHTML = '<i class="bi bi-list"></i>';
-        }
+        if (window.innerWidth > 991.98) closeSidebar();
     });
 });
 </script>
 </body>
 </html>
-  
-

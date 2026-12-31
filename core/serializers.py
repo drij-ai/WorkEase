@@ -1,3 +1,4 @@
+import re
 from rest_framework import serializers
 from .models import (
     Employee,
@@ -33,6 +34,17 @@ class EmployeeSerializer(serializers.ModelSerializer):
             'salary_type',
         ]
         read_only_fields = ['id', 'contact_email', 'relieving_date']
+
+    def validate_phone(self, value):
+        cleaned = (value or '').strip()
+        if not re.fullmatch(r'\d{10}', cleaned):
+            raise serializers.ValidationError("Mobile number must be exactly 10 digits (0-9).")
+        return cleaned
+
+    def validate_email(self, value):
+        if value is not None and str(value).strip() and '@' not in str(value):
+            raise serializers.ValidationError("Email address must contain '@'.")
+        return value
 
 
 class AttendanceSerializer(serializers.ModelSerializer):

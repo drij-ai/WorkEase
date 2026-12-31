@@ -1,8 +1,14 @@
+import re
 from django import forms
-from .models import Employee, WorkLocation, Payroll, Holiday
+from .models import Employee, WorkLocation, Payroll, Holiday, Attendance
 
 
 class EmployeeForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'].required = True
+        self.fields['phone'].required = True
+
     class Meta:
         model = Employee
         fields = [
@@ -30,12 +36,19 @@ class EmployeeForm(forms.ModelForm):
 
             'email': forms.EmailInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'official@company.com'
+                'placeholder': 'official@company.com',
+                'required': 'required',
             }),
 
             'phone': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Phone Number'
+                'placeholder': '10-digit mobile number',
+                'maxlength': '10',
+                'minlength': '10',
+                'pattern': '[0-9]{10}',
+                'inputmode': 'numeric',
+                'title': 'Enter an exact 10-digit mobile number',
+                'required': 'required',
             }),
 
             'department': forms.TextInput(attrs={
@@ -62,6 +75,18 @@ class EmployeeForm(forms.ModelForm):
                 'class': 'form-select'
             }),
         }
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip()
+        if not email or '@' not in email:
+            raise forms.ValidationError("Please enter a valid email address containing '@'.")
+        return email
+
+    def clean_phone(self):
+        phone = (self.cleaned_data.get('phone') or '').strip()
+        if not re.fullmatch(r'\d{10}', phone):
+            raise forms.ValidationError("Mobile number must be exactly 10 digits (0-9).")
+        return phone
 
 
 class WorkLocationForm(forms.ModelForm):
@@ -186,3 +211,35 @@ class HolidayForm(forms.ModelForm):
                 'placeholder': 'Optional details or notes about the holiday'
             }),
         }
+
+
+class AttendanceForm(forms.ModelForm):
+    class Meta:
+        model = Attendance
+        fields = [
+            'employee',
+            'date',
+            'check_in',
+            'check_out',
+            'break_hours',
+            'status',
+        ]
+        widgets = {
+            'employee': forms.Select(attrs={'class': 'form-select'}),
+            'date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'check_in': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+            'check_out': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+            'break_hours': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.25', 'min': '0', 'max': '12'}),
+            'status': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        check_in = cleaned.get('check_in')
+        check_out = cleaned.get('check_out')
+        break_hours = cleaned.get('break_hours')
+        if check_in and check_out and check_out < check_in:
+            self.add_error('check_out', 'Check-out time must be after check-in time.')
+        if break_hours is not None and (break_hours < 0 or break_hours > 12):
+            self.add_error('break_hours', 'Break hours must be between 0 and 12.')
+        return cleaned

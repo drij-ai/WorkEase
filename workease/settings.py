@@ -16,6 +16,20 @@ import dj_database_url
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load local .env file if present (existing environment variables take precedence)
+_env_path = BASE_DIR / '.env'
+if _env_path.exists():
+    with open(_env_path, 'r', encoding='utf-8') as _env_file:
+        for _raw_line in _env_file:
+            _line = _raw_line.strip()
+            if not _line or _line.startswith('#') or '=' not in _line:
+                continue
+            _key, _val = _line.split('=', 1)
+            _key = _key.strip()
+            _val = _val.strip().strip('"').strip("'")
+            if _key:
+                os.environ.setdefault(_key, _val)
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
@@ -292,6 +306,9 @@ EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'WorkEase HR <noreply@workease.com>')
+
+# Forgot-password recovery code (configured in .env / environment variables)
+PASSWORD_RESET_CODE = os.environ.get('PASSWORD_RESET_CODE', '').strip()
 
 
 # ==============================================================================

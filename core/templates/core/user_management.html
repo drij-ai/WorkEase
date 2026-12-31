@@ -560,6 +560,21 @@
                                                     {% endif %}
                                                 </form>
 
+                                                <form method="POST"
+                                                      action="{% url 'toggle_user_role' user.id %}"
+                                                      onsubmit="return confirm('Change user role between Staff and Employee?');">
+                                                    {% csrf_token %}
+                                                    {% if user.is_staff %}
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                            <i class="bi bi-person me-1"></i> Set Employee
+                                                        </button>
+                                                    {% else %}
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                            <i class="bi bi-person-gear me-1"></i> Make Staff
+                                                        </button>
+                                                    {% endif %}
+                                                </form>
+
                                                 <button type="button"
                                                         class="btn btn-sm btn-warning"
                                                         data-bs-toggle="collapse"

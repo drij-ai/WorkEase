@@ -25,7 +25,7 @@ from django.shortcuts import get_object_or_404
 
 from django.http import HttpResponse, Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from .forms import EmployeeForm, WorkLocationForm, PayrollForm, HolidayForm
+from .forms import EmployeeForm, WorkLocationForm, PayrollForm, HolidayForm, AttendanceForm
 
 from .models import (
     Attendance,
@@ -179,6 +179,76 @@ def login_view(request):
         return redirect('home')
 
     return render(request, 'core/login.html')
+
+
+def forgot_password_view(request):
+    """
+    Reset user password using Username / Employee ID / Email and the
+    environment-configured PASSWORD_RESET_CODE (.env).
+    """
+    import hmac
+    from django.conf import settings
+
+    identifier = ''
+    error = None
+
+    if request.method == 'POST':
+        identifier = (request.POST.get('identifier') or '').strip()
+        recovery_code = (request.POST.get('recovery_code') or '').strip()
+        new_password = request.POST.get('new_password') or ''
+        confirm_password = request.POST.get('confirm_password') or ''
+
+        configured_code = (getattr(settings, 'PASSWORD_RESET_CODE', '') or '').strip()
+
+        if not configured_code:
+            error = 'Password recovery code is not configured on the server. Contact your administrator.'
+        elif not identifier or not recovery_code or not new_password:
+            error = 'Please fill in your account identifier, recovery code, and new password.'
+        elif not hmac.compare_digest(recovery_code.encode('utf-8'), configured_code.encode('utf-8')):
+            logger.warning(f"Failed password reset attempt for identifier '{identifier}': invalid recovery code.")
+            error = 'Invalid recovery code. Please check your .env PASSWORD_RESET_CODE or ask your administrator.'
+        elif len(new_password) < 8:
+            error = 'New password must be at least 8 characters long.'
+        elif new_password != confirm_password:
+            error = 'New password and confirm password do not match.'
+        else:
+            target_user = User.objects.filter(username__iexact=identifier).first()
+            if not target_user:
+                matched_emp = (
+                    Employee.objects.filter(employee_id__iexact=identifier)
+                    .select_related('user')
+                    .first()
+                )
+                if matched_emp and matched_emp.user:
+                    target_user = matched_emp.user
+            if not target_user and '@' in identifier:
+                target_user = User.objects.filter(email__iexact=identifier).first()
+                if not target_user:
+                    matched_emp = (
+                        Employee.objects.filter(email__iexact=identifier)
+                        .select_related('user')
+                        .first()
+                    )
+                    if matched_emp and matched_emp.user:
+                        target_user = matched_emp.user
+
+            if not target_user:
+                error = 'No account found matching that username, Employee ID, or email.'
+            elif not target_user.is_active:
+                error = 'This account is currently deactivated. Please contact your administrator.'
+            else:
+                target_user.set_password(new_password)
+                target_user.save(update_fields=['password'])
+                messages.success(
+                    request,
+                    f'Password reset successfully for {target_user.username}. You can now sign in with your new password.'
+                )
+                return redirect('login')
+
+    return render(request, 'core/forgot_password.html', {
+        'identifier': identifier,
+        'error': error,
+    })
 
 
 
@@ -983,6 +1053,56 @@ def attendance_list(request):
         'total_working_hours': total_working_hours,
     })
 
+
+@staff_member_required
+def admin_attendance_add(request):
+    """Allow HR/Admin to manually add an attendance record."""
+    if request.method == 'POST':
+        form = AttendanceForm(request.POST)
+        if form.is_valid():
+            att = form.save()
+            messages.success(request, f'Attendance record added for {att.employee.name} on {att.date}.')
+            return redirect('attendance_list')
+    else:
+        form = AttendanceForm(initial={'date': timezone.localdate(), 'break_hours': 0, 'status': 'Present'})
+
+    return render(request, 'core/attendance_form.html', {
+        'form': form,
+        'title': 'Add Attendance Record',
+    })
+
+
+@staff_member_required
+def admin_attendance_edit(request, attendance_id):
+    """Allow HR/Admin to edit an attendance record and recalculate working hours."""
+    att = get_object_or_404(Attendance, id=attendance_id)
+    if request.method == 'POST':
+        form = AttendanceForm(request.POST, instance=att)
+        if form.is_valid():
+            updated = form.save()
+            messages.success(request, f'Attendance record updated for {updated.employee.name} ({updated.date}).')
+            return redirect('attendance_list')
+    else:
+        form = AttendanceForm(instance=att)
+
+    return render(request, 'core/attendance_form.html', {
+        'form': form,
+        'title': 'Edit Attendance Record',
+        'attendance_obj': att,
+    })
+
+
+@staff_member_required
+def admin_attendance_delete(request, attendance_id):
+    """Allow HR/Admin to delete an attendance record."""
+    att = get_object_or_404(Attendance, id=attendance_id)
+    if request.method == 'POST':
+        emp_name = att.employee.name
+        att_date = att.date
+        att.delete()
+        messages.info(request, f'Attendance record for {emp_name} ({att_date}) deleted.')
+    return redirect('attendance_list')
+
 @staff_member_required
 def admin_leave_list(request):
 
@@ -1232,6 +1352,26 @@ def toggle_user_status(request, user_id):
                 messages.success(request, f'{user.username} activated successfully.')
             else:
                 messages.success(request, f'{user.username} deactivated successfully.')
+
+    return redirect('user_management')
+
+
+@staff_member_required
+def toggle_user_role(request, user_id):
+    """Toggle HR/Staff role (is_staff) for non-superuser accounts."""
+    if request.method == 'POST':
+        target_user = User.objects.filter(id=user_id).first()
+        if not target_user:
+            messages.error(request, 'User not found.')
+        elif target_user.is_superuser:
+            messages.warning(request, 'Administrator role cannot be modified here.')
+        elif target_user.id == request.user.id:
+            messages.warning(request, 'You cannot remove your own Staff role while signed in.')
+        else:
+            target_user.is_staff = not target_user.is_staff
+            target_user.save(update_fields=['is_staff'])
+            role_label = 'Staff / HR' if target_user.is_staff else 'Employee'
+            messages.success(request, f'{target_user.username} role updated to {role_label}.')
 
     return redirect('user_management')
 
@@ -2870,4 +3010,35 @@ def ats_export_csv(request, job_id):
         ])
 
     return response
+
+
+@staff_member_required
+def admin_biometric_list(request):
+    """List and search registered employee biometric devices so HR/Admin can revoke or reset lost devices."""
+    query = request.GET.get('q', '').strip()
+    credentials = BiometricCredential.objects.select_related('employee').all().order_by('-created_at')
+    if query:
+        from django.db.models import Q
+        credentials = credentials.filter(
+            Q(employee__name__icontains=query)
+            | Q(employee__employee_id__icontains=query)
+            | Q(device_name__icontains=query)
+        )
+    return render(request, 'core/admin_biometrics.html', {
+        'credentials': credentials,
+        'search_query': query,
+        'total_devices': BiometricCredential.objects.count(),
+    })
+
+
+@staff_member_required
+@require_POST
+def admin_biometric_delete(request, cred_id):
+    """Revoke/reset a registered biometric credential for an employee."""
+    cred = get_object_or_404(BiometricCredential.objects.select_related('employee'), id=cred_id)
+    emp_name = cred.employee.name
+    device = cred.device_name
+    cred.delete()
+    messages.success(request, f'Removed biometric credential ({device}) for {emp_name}.')
+    return redirect('admin_biometric_list')
 

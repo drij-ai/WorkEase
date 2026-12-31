@@ -417,11 +417,15 @@
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{% url 'admin_attendance_add' %}" class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm">
+                <i class="bi bi-plus-circle"></i>
+                Add Attendance
+            </a>
             <a href="{% url 'admin_attendance_export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-success d-inline-flex align-items-center gap-2 shadow-sm">
                 <i class="bi bi-file-earmark-spreadsheet"></i>
                 Export CSV
             </a>
-            <a href="{% url 'admin_regularizations' %}" class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm">
+            <a href="{% url 'admin_regularizations' %}" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 shadow-sm">
                 <i class="bi bi-clock-history"></i>
                 Regularization Requests
                 {% if pending_regularizations_count %}
@@ -444,7 +448,7 @@
             <p class="section-description">Choose employee, date range and attendance status.</p>
         </div>
 
-        <form method="GET" action="/admin-dashboard/">
+        <form method="GET" action="{% url 'attendance_list' %}">
             <div class="row g-3 align-items-end">
 
                 <div class="col-12 col-md-6 col-xl-3">
@@ -577,6 +581,7 @@
                         <th>Check Out</th>
                         <th class="sortable" data-type="number">Working Hours <i class="bi bi-arrow-down-up sort-icon"></i></th>
                         <th class="sortable" data-type="text">Status <i class="bi bi-arrow-down-up sort-icon"></i></th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
 
@@ -632,10 +637,22 @@
                                 </span>
                             {% endif %}
                         </td>
+
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'admin_attendance_edit' attendance.id %}" class="btn btn-sm btn-outline-primary me-1" title="Edit attendance">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <form method="POST" action="{% url 'admin_attendance_delete' attendance.id %}" class="d-inline" onsubmit="return confirm('Delete this attendance record?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete attendance">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="empty-state">
+                        <td colspan="8" class="empty-state">
                             <i class="bi bi-calendar2-x"></i>
                             <strong class="d-block mb-1">No Attendance Records</strong>
                             <span>Attendance records will appear here when available.</span>

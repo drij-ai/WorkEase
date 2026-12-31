@@ -552,6 +552,7 @@ class EmployeeUserFlowTests(TestCase):
         response = self.client.post(reverse('employee_add'), {
             'employee_id': 'EMP001',
             'name': 'Rahul Sharma',
+            'email': 'rahul.sharma@workease.com',
             'phone': '9876543210',
             'department': 'Operations',
             'joining_date': '2026-01-15',
@@ -609,6 +610,7 @@ class EmployeeUserFlowTests(TestCase):
         add_emp_response = self.client.post(reverse('employee_add'), {
             'employee_id': 'EMP077',
             'name': 'Sneha Desai',
+            'email': 'sneha.desai@workease.com',
             'phone': '9988776655',
             'department': 'Finance',
             'joining_date': '2026-03-01',
@@ -2262,3 +2264,302 @@ class ATSResumeScreeningTests(TestCase):
         self.assertTrue(payload['auto_shortlisted'])
         self.assertEqual(payload['status'], 'Shortlisted')
         self.assertIn('Python', payload['matched_skills'])
+
+
+class CustomAdminParityTests(TestCase):
+    def setUp(self):
+        self.client = Client(headers={"x-forwarded-proto": "https"})
+        self.superuser = User.objects.create_superuser(
+            username='owner_admin',
+            email='owner@workease.com',
+            password='ownerpassword123'
+        )
+        self.emp_user = User.objects.create_user(
+            username='emp_parity',
+            email='emp_parity@workease.com',
+            password='emppassword123'
+        )
+        self.employee = Employee.objects.create(
+            user=self.emp_user,
+            employee_id='EMP-PAR-01',
+            name='Parity Employee',
+            email='emp_parity@workease.com',
+            phone='9998881111',
+            department='Operations',
+            joining_date=datetime.date(2025, 6, 1),
+            basic_salary=Decimal('45000.00'),
+            salary_type='Monthly',
+            is_active=True
+        )
+
+    def test_admin_dashboard_hides_django_admin_link_and_shows_biometrics(self):
+        """Admin sidebar hides 'Django Admin' link and shows 'Biometric Devices'."""
+        self.client.force_login(self.superuser)
+        res = self.client.get(reverse('admin_dashboard'), secure=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertNotContains(res, 'Django Admin')
+        self.assertContains(res, 'Biometric Devices')
+
+    def test_admin_biometric_list_and_revoke(self):
+        """Admin can inspect registered biometric devices and revoke/reset one."""
+        cred = BiometricCredential.objects.create(
+            employee=self.employee,
+            credential_id='cred_parity_001',
+            public_key='pub_key_sample',
+            device_name='Pixel Fingerprint',
+            sign_count=4,
+        )
+        self.client.force_login(self.superuser)
+        res_list = self.client.get(reverse('admin_biometric_list'), secure=True)
+        self.assertEqual(res_list.status_code, 200)
+        self.assertContains(res_list, 'Pixel Fingerprint')
+
+        res_del = self.client.post(
+            reverse('admin_biometric_delete', kwargs={'cred_id': cred.id}),
+            secure=True,
+        )
+        self.assertRedirects(res_del, reverse('admin_biometric_list'))
+        self.assertFalse(BiometricCredential.objects.filter(id=cred.id).exists())
+
+    def test_admin_attendance_crud_recalculates_working_hours(self):
+        """Admin can directly add, edit, and delete attendance records."""
+        self.client.force_login(self.superuser)
+        res_add = self.client.post(reverse('admin_attendance_add'), {
+            'employee': self.employee.id,
+            'date': '2026-12-20',
+            'check_in': '09:00',
+            'check_out': '18:00',
+            'break_hours': '1.00',
+            'status': 'Present',
+        }, secure=True)
+        self.assertRedirects(res_add, reverse('attendance_list'))
+        att = Attendance.objects.get(employee=self.employee, date=datetime.date(2026, 12, 20))
+        self.assertEqual(att.working_hours, Decimal('8.00'))
+
+        # Edit check_out to 19:00 -> working_hours becomes 9.00
+        res_edit = self.client.post(reverse('admin_attendance_edit', kwargs={'attendance_id': att.id}), {
+            'employee': self.employee.id,
+            'date': '2026-12-20',
+            'check_in': '09:00',
+            'check_out': '19:00',
+            'break_hours': '1.00',
+            'status': 'Present',
+        }, secure=True)
+        self.assertRedirects(res_edit, reverse('attendance_list'))
+        att.refresh_from_db()
+        self.assertEqual(att.working_hours, Decimal('9.00'))
+
+        # Delete attendance record
+        res_del = self.client.post(reverse('admin_attendance_delete', kwargs={'attendance_id': att.id}), secure=True)
+        self.assertRedirects(res_del, reverse('attendance_list'))
+        self.assertFalse(Attendance.objects.filter(id=att.id).exists())
+
+    def test_toggle_user_role_staff_promotion_and_safeguards(self):
+        """Admin can promote/demote employee user is_staff while superuser remains protected."""
+        self.client.force_login(self.superuser)
+        self.assertFalse(self.emp_user.is_staff)
+
+        res_promote = self.client.post(
+            reverse('toggle_user_role', kwargs={'user_id': self.emp_user.id}),
+            secure=True,
+        )
+        self.assertRedirects(res_promote, reverse('user_management'))
+        self.emp_user.refresh_from_db()
+        self.assertTrue(self.emp_user.is_staff)
+
+        res_demote = self.client.post(
+            reverse('toggle_user_role', kwargs={'user_id': self.emp_user.id}),
+            secure=True,
+        )
+        self.assertRedirects(res_demote, reverse('user_management'))
+        self.emp_user.refresh_from_db()
+        self.assertFalse(self.emp_user.is_staff)
+
+        # Superuser cannot be toggled
+        self.client.post(reverse('toggle_user_role', kwargs={'user_id': self.superuser.id}), secure=True)
+        self.superuser.refresh_from_db()
+        self.assertTrue(self.superuser.is_staff)
+
+
+from django.test import override_settings
+
+
+class ForgotPasswordRecoveryCodeTests(TestCase):
+    def setUp(self):
+        self.client = Client(headers={"x-forwarded-proto": "https"})
+        self.user = User.objects.create_user(
+            username='reset_user',
+            email='reset_user@workease.com',
+            password='OldPassword123'
+        )
+        self.employee = Employee.objects.create(
+            user=self.user,
+            employee_id='EMP-RST-01',
+            name='Reset Test User',
+            email='reset_user@workease.com',
+            phone='9997776665',
+            department='IT',
+            joining_date=datetime.date(2025, 1, 1),
+            basic_salary=Decimal('40000.00'),
+            salary_type='Monthly',
+            is_active=True
+        )
+
+    def test_forgot_password_page_and_login_modal(self):
+        """Forgot password page loads and login page contains the reset modal form."""
+        res_page = self.client.get(reverse('forgot_password'), secure=True)
+        self.assertEqual(res_page.status_code, 200)
+        self.assertContains(res_page, 'Reset Password')
+
+        res_login = self.client.get(reverse('login'), secure=True)
+        self.assertEqual(res_login.status_code, 200)
+        self.assertContains(res_login, reverse('forgot_password'))
+
+    @override_settings(PASSWORD_RESET_CODE='EnvSecret#2026')
+    def test_reset_password_success_with_employee_id(self):
+        """Valid PASSWORD_RESET_CODE allows resetting password via Employee ID."""
+        res = self.client.post(reverse('forgot_password'), {
+            'identifier': 'EMP-RST-01',
+            'recovery_code': 'EnvSecret#2026',
+            'new_password': 'NewStrongPass99',
+            'confirm_password': 'NewStrongPass99',
+        }, secure=True)
+        self.assertRedirects(res, reverse('login'))
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.check_password('OldPassword123'))
+        self.assertTrue(self.user.check_password('NewStrongPass99'))
+
+    @override_settings(PASSWORD_RESET_CODE='EnvSecret#2026')
+    def test_reset_password_rejects_wrong_code(self):
+        """Incorrect recovery code does not change the user password."""
+        res = self.client.post(reverse('forgot_password'), {
+            'identifier': 'reset_user',
+            'recovery_code': 'WrongCode',
+            'new_password': 'NewStrongPass99',
+            'confirm_password': 'NewStrongPass99',
+        }, secure=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Invalid recovery code')
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('OldPassword123'))
+
+    @override_settings(PASSWORD_RESET_CODE='')
+    def test_reset_password_rejects_when_code_unconfigured(self):
+        """Blank PASSWORD_RESET_CODE never permits password resets."""
+        res = self.client.post(reverse('forgot_password'), {
+            'identifier': 'reset_user',
+            'recovery_code': '',
+            'new_password': 'NewStrongPass99',
+            'confirm_password': 'NewStrongPass99',
+        }, secure=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'not configured')
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('OldPassword123'))
+
+    @override_settings(PASSWORD_RESET_CODE='EnvSecret#2026')
+    def test_reset_password_rejects_deactivated_user(self):
+        """Deactivated accounts cannot reset passwords via recovery code."""
+        self.user.is_active = False
+        self.user.save(update_fields=['is_active'])
+        res = self.client.post(reverse('forgot_password'), {
+            'identifier': 'reset_user',
+            'recovery_code': 'EnvSecret#2026',
+            'new_password': 'NewStrongPass99',
+            'confirm_password': 'NewStrongPass99',
+        }, secure=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'deactivated')
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('OldPassword123'))
+
+
+class EmployeeValidationTests(TestCase):
+    def setUp(self):
+        self.client = Client(headers={"x-forwarded-proto": "https"})
+        self.admin = User.objects.create_superuser(
+            username='emp_val_admin',
+            email='emp_val_admin@workease.com',
+            password='adminpassword123'
+        )
+        self.client.force_login(self.admin)
+
+    def _base_payload(self, **overrides):
+        data = {
+            'employee_id': 'EMP-VAL-01',
+            'name': 'Validation Test Employee',
+            'email': 'valid.emp@workease.com',
+            'phone': '9876543210',
+            'department': 'Engineering',
+            'joining_date': '2026-05-01',
+            'basic_salary': '50000.00',
+            'hourly_rate': '0.00',
+            'salary_type': 'Monthly',
+        }
+        data.update(overrides)
+        return data
+
+    def test_employee_add_rejects_invalid_or_missing_at_email(self):
+        """Employee creation fails when email is missing '@' or blank."""
+        for bad_email in ['', 'invalidemail.com', 'test.workease.com']:
+            res = self.client.post(
+                reverse('employee_add'),
+                self._base_payload(employee_id='EMP-BAD-EMAIL', email=bad_email),
+                secure=True,
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertFalse(Employee.objects.filter(employee_id='EMP-BAD-EMAIL').exists())
+
+    def test_employee_add_rejects_non_10_digit_phone(self):
+        """Employee creation fails unless phone is exactly 10 numeric digits."""
+        for bad_phone in ['12345', '12345678901', '98765abcde', '+919876543210', '98765-43210']:
+            res = self.client.post(
+                reverse('employee_add'),
+                self._base_payload(employee_id='EMP-BAD-PHONE', phone=bad_phone),
+                secure=True,
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertFalse(Employee.objects.filter(employee_id='EMP-BAD-PHONE').exists())
+
+    def test_employee_add_and_edit_accept_valid_email_and_10_digit_phone(self):
+        """Valid '@' email and exact 10-digit phone save cleanly on add and edit."""
+        res_add = self.client.post(
+            reverse('employee_add'),
+            self._base_payload(employee_id='EMP-VAL-OK', email='ok@workease.com', phone='9123456789'),
+            secure=True,
+        )
+        self.assertEqual(res_add.status_code, 302)
+        emp = Employee.objects.get(employee_id='EMP-VAL-OK')
+
+        # Edit with invalid phone -> rejected, original phone kept
+        res_bad_edit = self.client.post(
+            reverse('employee_edit', kwargs={'employee_id': emp.id}),
+            self._base_payload(employee_id='EMP-VAL-OK', email='ok@workease.com', phone='1234'),
+            secure=True,
+        )
+        self.assertEqual(res_bad_edit.status_code, 200)
+        emp.refresh_from_db()
+        self.assertEqual(emp.phone, '9123456789')
+
+        # Edit with valid 10-digit phone -> updated
+        res_good_edit = self.client.post(
+            reverse('employee_edit', kwargs={'employee_id': emp.id}),
+            self._base_payload(employee_id='EMP-VAL-OK', email='ok.new@workease.com', phone='9988776655'),
+            secure=True,
+        )
+        self.assertEqual(res_good_edit.status_code, 302)
+        emp.refresh_from_db()
+        self.assertEqual(emp.phone, '9988776655')
+        self.assertEqual(emp.email, 'ok.new@workease.com')
+
+    def test_employee_api_validates_10_digit_phone_and_email(self):
+        """DRF /api/v1/employees/ rejects non-10-digit phone numbers."""
+        res_bad = self.client.post(
+            '/api/v1/employees/',
+            self._base_payload(employee_id='EMP-API-BAD', phone='123456789'),
+            content_type='application/json',
+            secure=True,
+        )
+        self.assertEqual(res_bad.status_code, 400)
+        self.assertIn('phone', res_bad.json())
