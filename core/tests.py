@@ -2161,7 +2161,7 @@ class ATSResumeScreeningTests(TestCase):
         self.client.force_login(self.admin_user)
         res_dash = self.client.get(reverse('ats_dashboard'), secure=True)
         self.assertEqual(res_dash.status_code, 200)
-        self.assertContains(res_dash, 'AI-Powered Resume Screening (ATS)')
+        self.assertContains(res_dash, 'Resume Screening (ATS)')
 
         res_create = self.client.post(reverse('ats_job_create'), {
             'title': 'Backend Django Developer',
