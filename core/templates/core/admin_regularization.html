@@ -60,9 +60,11 @@
             width: 37px;
             height: 37px;
             margin-right: 8px;
-            border-radius: 10px;
-            background: rgba(255,255,255,.14);
+            border-radius: 11px;
+            background: linear-gradient(145deg, #3568f5, #2448c8);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
         }
+        .brand-icon svg { width: 22px; height: 22px; }
 
         .topbar-right {
             display: flex;
@@ -181,7 +183,7 @@
     <header class="topbar">
         <div class="container-fluid px-4 topbar-inner">
             <a href="/admin-dashboard/" class="brand">
-                <span class="brand-icon"><i class="bi bi-clock-history"></i></span>
+                <span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span>
                 WorkEase Regularization
             </a>
 

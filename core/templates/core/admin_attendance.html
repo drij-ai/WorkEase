@@ -54,9 +54,11 @@
             width: 38px;
             height: 38px;
             border-radius: 11px;
-            background: rgba(255,255,255,.14);
+            background: linear-gradient(145deg, #3568f5, #2448c8);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
             font-size: 20px;
         }
+        .brand-icon svg { width: 22px; height: 22px; }
 
         .user-area {
             display: flex;
@@ -383,7 +385,7 @@
 <nav class="topbar">
     <div class="container-fluid px-3 px-md-4 d-flex align-items-center justify-content-between">
         <a class="brand" href="/admin-dashboard/">
-            <span class="brand-icon"><i class="bi bi-buildings"></i></span>
+            <span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span>
             WorkEase
         </a>
 

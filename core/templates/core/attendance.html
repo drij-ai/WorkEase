@@ -8,6 +8,7 @@
     <title>Attendance - WorkEase</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <style>
         :root {
@@ -473,15 +474,7 @@
     <header class="topbar">
 
         <a class="brand" href="/dashboard/">
-            <span class="brand-icon">
-                <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M5 35H36" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M7 35V20L20 14V35" stroke="white" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M20 35V8L33 3V35" stroke="white" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M11 24H15M11 29H15M24 12H27M24 18H27M24 24H27M24 29H27"
-                          stroke="white" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-            </span>
+            <span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span>
             <span>WorkEase</span>
         </a>
 
@@ -504,7 +497,7 @@
         <section class="attendance-card">
 
             <div class="card-heading">
-                <div class="card-heading-icon">📋</div>
+                <div class="card-heading-icon"><i class="bi bi-calendar-check-fill"></i></div>
                 <div>
                     <h2>Daily Attendance</h2>
                     <p>Check in when you start work and check out when you finish.</p>
@@ -521,27 +514,27 @@
 
                 <!-- Location status -->
                 <div id="locationMessage" class="alert alert-info" role="status" aria-live="polite">
-                    📍 Location permission check thashe...
+                    <i class="bi bi-geo-alt me-1"></i> Checking location permission...
                 </div>
 
-                <!-- WebAuthn Biometric Authentication Box -->
+                <!-- Biometric Authentication Box -->
                 <div class="biometric-box p-3 mb-3 border rounded-3" style="background: #f8fbff; border-color: #dbe7fb !important;">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <div class="d-flex align-items-center gap-2">
-                            <span style="font-size: 26px;">🖐️</span>
+                            <span class="text-primary d-inline-flex align-items-center justify-content-center" style="font-size: 24px; width: 34px;"><i class="bi bi-fingerprint"></i></span>
                             <div>
                                 <strong style="color: #17233d; font-size: 14px;">Biometric Check-In</strong>
                                 <div class="text-muted" style="font-size: 12px;" id="biometricStatusLabel">
                                     {% if has_biometric %}
-                                        <span class="text-success fw-bold">● Active:</span> {{ primary_biometric.device_name }} (Ready for Fingerprint / Face ID punch)
+                                        <span class="text-success fw-bold">Active:</span> {{ primary_biometric.device_name }} (Ready for Fingerprint / Face ID punch)
                                     {% else %}
-                                        Register your phone Fingerprint, Face ID, or Windows Hello for instant one-touch verification.
+                                        Register your phone Fingerprint, Face ID, or Windows Hello for one-touch verification.
                                     {% endif %}
                                 </div>
                             </div>
                         </div>
                         <button type="button" class="btn btn-sm {% if has_biometric %}btn-outline-primary{% else %}btn-primary{% endif %}" id="btnRegisterBiometric" style="font-weight: 550;">
-                            {% if has_biometric %}🔄 Re-register Biometric{% else %}🖐️ Register Fingerprint / Biometric{% endif %}
+                            {% if has_biometric %}<i class="bi bi-arrow-repeat me-1"></i>Re-register Biometric{% else %}<i class="bi bi-fingerprint me-1"></i>Register Fingerprint / Biometric{% endif %}
                         </button>
                     </div>
                     <div id="biometricFeedback" class="alert d-none mt-2 mb-0" role="alert" style="font-size: 13px;"></div>
@@ -591,7 +584,7 @@
                             id="checkInButton"
                             disabled
                         >
-                            🟢 Check In {% if has_biometric %}<small style="font-size: 11px; opacity: 0.85;">(Fingerprint)</small>{% endif %}
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Check In {% if has_biometric %}<small style="font-size: 11px; opacity: 0.85;">(Fingerprint)</small>{% endif %}
                         </button>
 
                         <button
@@ -600,7 +593,7 @@
                             id="checkOutButton"
                             disabled
                         >
-                            🔴 Check Out {% if has_biometric %}<small style="font-size: 11px; opacity: 0.85;">(Fingerprint)</small>{% endif %}
+                            <i class="bi bi-box-arrow-left me-1"></i> Check Out {% if has_biometric %}<small style="font-size: 11px; opacity: 0.85;">(Fingerprint)</small>{% endif %}
                         </button>
 
                     </div>
@@ -763,14 +756,14 @@
         function getLocation() {
             if (!navigator.geolocation) {
                 locationMessage.className = "alert alert-danger";
-                locationMessage.textContent =
-                    "❌ Aa browser location support karto nathi.";
+                locationMessage.innerHTML =
+                    '<i class="bi bi-exclamation-triangle-fill me-1"></i> This browser does not support location services.';
                 return;
             }
 
             locationMessage.className = "alert alert-info";
-            locationMessage.textContent =
-                "📍 Tamari current location lai rahya chhiye...";
+            locationMessage.innerHTML =
+                '<i class="bi bi-geo-alt me-1"></i> Detecting your current location...';
 
             navigator.geolocation.getCurrentPosition(
                 function(position) {
@@ -778,8 +771,8 @@
                     longitudeInput.value = position.coords.longitude;
 
                     locationMessage.className = "alert alert-success";
-                    locationMessage.textContent =
-                        "✅ Location successfully detected.";
+                    locationMessage.innerHTML =
+                        '<i class="bi bi-check-circle-fill me-1"></i> Location detected successfully.';
 
                     checkInButton.disabled = false;
                     checkOutButton.disabled = false;
@@ -789,17 +782,17 @@
                     locationMessage.className = "alert alert-danger";
 
                     if (error.code === 1) {
-                        locationMessage.textContent =
-                            "❌ Location permission deny kari chhe. Browser settings ma location Allow karo.";
+                        locationMessage.innerHTML =
+                            '<i class="bi bi-exclamation-triangle-fill me-1"></i> Location permission denied. Please allow location access in browser settings.';
                     } else if (error.code === 2) {
-                        locationMessage.textContent =
-                            "❌ Location currently available nathi. GPS ane location settings check karo.";
+                        locationMessage.innerHTML =
+                            '<i class="bi bi-exclamation-triangle-fill me-1"></i> Location is currently unavailable. Please check GPS settings.';
                     } else if (error.code === 3) {
-                        locationMessage.textContent =
-                            "❌ Location request timeout thai gayu. GPS on kari fari try karo.";
+                        locationMessage.innerHTML =
+                            '<i class="bi bi-exclamation-triangle-fill me-1"></i> Location request timed out. Turn on GPS and try again.';
                     } else {
-                        locationMessage.textContent =
-                            "❌ Location detect thai shaki nahi. Fari try karo.";
+                        locationMessage.innerHTML =
+                            '<i class="bi bi-exclamation-triangle-fill me-1"></i> Could not detect location. Please try again.';
                     }
                 },
 
@@ -858,11 +851,11 @@
         if (btnRegisterBiometric) {
             btnRegisterBiometric.addEventListener("click", async function() {
                 if (!window.PublicKeyCredential) {
-                    showBiometricFeedback("❌ WebAuthn / Biometric authentication is not supported on this device/browser.", "danger");
+                    showBiometricFeedback('<i class="bi bi-x-circle-fill me-1"></i> Biometric authentication is not supported on this device/browser.', "danger");
                     return;
                 }
 
-                showBiometricFeedback("⏳ Requesting registration options from server...", "info");
+                showBiometricFeedback('<i class="bi bi-hourglass-split me-1"></i> Requesting registration options from server...', "info");
                 btnRegisterBiometric.disabled = true;
 
                 try {
@@ -882,7 +875,7 @@
                         }));
                     }
 
-                    showBiometricFeedback("👆 Touch your device Fingerprint sensor, scan Face ID, or use Windows Hello now...", "warning");
+                    showBiometricFeedback('<i class="bi bi-fingerprint me-1"></i> Touch your device fingerprint sensor, scan Face ID, or use Windows Hello now...', "warning");
                     const credential = await navigator.credentials.create({ publicKey: options });
 
                     const rawIdB64 = bufferToBase64Url(credential.rawId);
@@ -910,14 +903,14 @@
 
                     const verifyData = await verifyRes.json();
                     if (verifyRes.ok && verifyData.success) {
-                        showBiometricFeedback(`✅ ${verifyData.message}`, "success");
+                        showBiometricFeedback(`<i class="bi bi-check-circle-fill me-1"></i> ${verifyData.message}`, "success");
                         setTimeout(() => window.location.reload(), 1200);
                     } else {
                         throw new Error(verifyData.error || "Biometric registration failed.");
                     }
                 } catch (err) {
                     console.error("Biometric registration error:", err);
-                    showBiometricFeedback(`❌ ${err.message || 'Biometric registration cancelled or failed.'}`, "danger");
+                    showBiometricFeedback(`<i class="bi bi-x-circle-fill me-1"></i> ${err.message || 'Biometric registration cancelled or failed.'}`, "danger");
                 } finally {
                     btnRegisterBiometric.disabled = false;
                 }
@@ -944,17 +937,17 @@
             const breakHours = document.getElementById("break_hours") ? document.getElementById("break_hours").value : 0;
 
             if (!lat || !lon) {
-                showBiometricFeedback("📍 Please wait until GPS location is detected.", "danger");
+                showBiometricFeedback('<i class="bi bi-geo-alt-fill me-1"></i> Please wait until GPS location is detected.', "danger");
                 return;
             }
 
-            // Fallback immediately if device doesn't support WebAuthn or employee hasn't registered
+            // Fallback immediately if device doesn't support biometrics or employee hasn't registered
             if (!window.PublicKeyCredential || !hasBiometricRegistered) {
                 submitRegularAttendance(action);
                 return;
             }
 
-            showBiometricFeedback(`⏳ Preparing biometric verification for ${action === 'check_in' ? 'Check-In' : 'Check-Out'}...`, "info");
+            showBiometricFeedback(`<i class="bi bi-hourglass-split me-1"></i> Preparing biometric verification for ${action === 'check_in' ? 'Check-In' : 'Check-Out'}...`, "info");
             checkInButton.disabled = true;
             checkOutButton.disabled = true;
 
@@ -974,7 +967,7 @@
                     }));
                 }
 
-                showBiometricFeedback("👆 Touch Fingerprint sensor or scan Face ID to verify attendance...", "warning");
+                showBiometricFeedback('<i class="bi bi-fingerprint me-1"></i> Touch Fingerprint sensor or scan Face ID to verify attendance...', "warning");
                 const assertion = await navigator.credentials.get({ publicKey: options });
 
                 const rawIdB64 = bufferToBase64Url(assertion.rawId);
@@ -982,7 +975,7 @@
                 const authDataB64 = bufferToBase64Url(assertion.response.authenticatorData);
                 const signatureB64 = bufferToBase64Url(assertion.response.signature);
 
-                showBiometricFeedback("⏳ Verifying biometric signature and office GPS coordinates...", "info");
+                showBiometricFeedback('<i class="bi bi-hourglass-split me-1"></i> Verifying biometric credential and office GPS coordinates...', "info");
 
                 const verifyRes = await fetch('/biometric/auth/verify/', {
                     method: 'POST',
@@ -1004,12 +997,12 @@
 
                 const result = await verifyRes.json();
                 if (verifyRes.ok && result.success) {
-                    showBiometricFeedback(`✅ ${result.message}`, "success");
+                    showBiometricFeedback(`<i class="bi bi-check-circle-fill me-1"></i> ${result.message}`, "success");
                     setTimeout(() => {
                         window.location.href = '/dashboard/';
                     }, 1200);
                 } else {
-                    showBiometricFeedback(`❌ ${result.error || 'Verification failed.'}`, "danger");
+                    showBiometricFeedback(`<i class="bi bi-x-circle-fill me-1"></i> ${result.error || 'Verification failed.'}`, "danger");
                     checkInButton.disabled = false;
                     checkOutButton.disabled = false;
                 }
@@ -1018,7 +1011,7 @@
                 if (confirm("Biometric verification was not completed. Do you want to submit regular location attendance instead?")) {
                     submitRegularAttendance(action);
                 } else {
-                    showBiometricFeedback("ℹ️ Biometric punch cancelled.", "secondary");
+                    showBiometricFeedback('<i class="bi bi-info-circle me-1"></i> Biometric punch cancelled.', "secondary");
                     checkInButton.disabled = false;
                     checkOutButton.disabled = false;
                 }

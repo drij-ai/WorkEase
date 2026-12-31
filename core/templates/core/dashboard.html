@@ -483,22 +483,14 @@
 
         <div class="navbar-top-row">
             <a class="navbar-brand fw-bold" href="/">
-                <span class="brand-icon">
-                    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M5 35H36" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M7 35V20L20 14V35" stroke="white" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M20 35V8L33 3V35" stroke="white" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M11 24H15M11 29H15M24 12H27M24 18H27M24 24H27M24 29H27"
-                              stroke="white" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </span>
+                <span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span>
                 <span>WorkEase</span>
             </a>
 
             <a href="{% url 'employee_notifications' %}"
                class="btn btn-outline-light btn-sm notification-btn position-relative"
                aria-label="Notifications">
-                🔔
+                <i class="bi bi-bell-fill"></i>
 
                 {% if unread_notifications_count %}
                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
@@ -517,7 +509,7 @@
             <form method="post" action="{% url 'logout' %}" class="m-0">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-light btn-sm logout-btn">
-                    ⇥ Logout
+                    <i class="bi bi-box-arrow-right me-1"></i>Logout
                 </button>
             </form>
 
@@ -558,7 +550,7 @@
                 <div class="col-12 col-sm-6 col-lg-4">
                     <section class="card dashboard-card action-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">👤</span>
+                            <span class="metric-icon text-primary"><i class="bi bi-person-badge"></i></span>
 
                             <h5>My Profile</h5>
 
@@ -578,7 +570,7 @@
                 <div class="col-12 col-sm-6 col-lg-4">
                     <section class="card dashboard-card action-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">📋</span>
+                            <span class="metric-icon text-primary"><i class="bi bi-fingerprint"></i></span>
 
                             <h5>Attendance & Biometrics</h5>
 
@@ -597,7 +589,7 @@
                 <div class="col-12 col-sm-6 col-lg-4">
                     <section class="card dashboard-card action-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">📝</span>
+                            <span class="metric-icon text-primary"><i class="bi bi-calendar-plus"></i></span>
 
                             <h5>Leave</h5>
 
@@ -621,7 +613,7 @@
         <section class="mt-4 mb-4">
 
             <div class="mb-3">
-                <h5 class="section-title mb-1">💰 Payroll Overview</h5>
+                <h5 class="section-title mb-1"><i class="bi bi-cash-stack text-primary me-2"></i>Payroll Overview</h5>
                 <p class="section-subtitle mb-0">
                     Your monthly working hours and salary summary.
                 </p>
@@ -634,7 +626,7 @@
                     <section class="card dashboard-card metric-card h-100">
                         <div class="card-body">
 
-                            <span class="metric-icon">⏱️</span>
+                            <span class="metric-icon text-primary"><i class="bi bi-clock-history"></i></span>
 
                             <h5 class="metric-label">
                                 This Month Working Hours
@@ -657,7 +649,7 @@
                     <section class="card dashboard-card metric-card h-100">
                         <div class="card-body">
 
-                            <span class="metric-icon">💰</span>
+                            <span class="metric-icon text-success"><i class="bi bi-wallet2"></i></span>
 
                             <h5 class="metric-label">
                                 Estimated Monthly Salary
@@ -691,7 +683,7 @@
                     <section class="card dashboard-card metric-card h-100">
                         <div class="card-body">
 
-                            <span class="metric-icon">💵</span>
+                            <span class="metric-icon text-success"><i class="bi bi-credit-card-2-back"></i></span>
 
                             <h5 class="metric-label">Payroll</h5>
 
@@ -750,7 +742,7 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <div>
-                                    <h5 class="section-title mb-1">📑 My Salary Slips (Payslips)</h5>
+                                    <h5 class="section-title mb-1"><i class="bi bi-file-earmark-text text-primary me-2"></i>My Salary Slips (Payslips)</h5>
                                     <p class="section-subtitle mb-0">Download official monthly salary statements in PDF format.</p>
                                 </div>
                             </div>
@@ -814,7 +806,7 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <div>
-                                    <h5 class="section-title mb-1">🎉 Company Holidays</h5>
+                                    <h5 class="section-title mb-1"><i class="bi bi-calendar-event text-primary me-2"></i>Company Holidays</h5>
                                     <p class="section-subtitle mb-0">Upcoming festivals & official off-days.</p>
                                 </div>
                             </div>
@@ -856,7 +848,7 @@
         <section class="mt-4 mb-4">
             <div class="mb-3">
                 <h5 class="section-title mb-1">
-                    📊 Attendance Summary
+                    <i class="bi bi-bar-chart-line text-primary me-2"></i>Attendance Summary
                 </h5>
                 <p class="section-subtitle mb-0">
                     Your attendance overview for this month.
@@ -868,7 +860,7 @@
                 <div class="col-6 col-sm-6 col-lg-3">
                     <section class="card dashboard-card metric-card attendance-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">✅</span>
+                            <span class="metric-icon text-success"><i class="bi bi-check-circle"></i></span>
                             <h6 class="metric-label">Present Days</h6>
                             <h2 class="metric-value text-success">
                                 {{ present_days }}
@@ -880,7 +872,7 @@
                 <div class="col-6 col-sm-6 col-lg-3">
                     <section class="card dashboard-card metric-card attendance-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">❌</span>
+                            <span class="metric-icon text-danger"><i class="bi bi-x-circle"></i></span>
                             <h6 class="metric-label">Absent Days</h6>
                             <h2 class="metric-value text-danger">
                                 {{ absent_days }}
@@ -892,7 +884,7 @@
                 <div class="col-6 col-sm-6 col-lg-3">
                     <section class="card dashboard-card metric-card attendance-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">⏰</span>
+                            <span class="metric-icon text-warning"><i class="bi bi-alarm"></i></span>
                             <h6 class="metric-label">Late Days</h6>
                             <h2 class="metric-value text-warning">
                                 {{ late_days }}
@@ -904,7 +896,7 @@
                 <div class="col-6 col-sm-6 col-lg-3">
                     <section class="card dashboard-card metric-card attendance-card h-100">
                         <div class="card-body">
-                            <span class="metric-icon">🕒</span>
+                            <span class="metric-icon text-primary"><i class="bi bi-clock"></i></span>
                             <h6 class="metric-label">Total Hours</h6>
                             <h2 class="metric-value text-primary">
                                 {{ monthly_hours|floatformat:2 }}
@@ -923,7 +915,7 @@
             <div class="card-body">
 
                 <h5 class="section-title mb-3">
-                    📝 My Leave Requests
+                    <i class="bi bi-calendar-check text-primary me-2"></i>My Leave Requests
                 </h5>
 
                 {% if leave_requests %}

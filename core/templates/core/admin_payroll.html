@@ -64,12 +64,13 @@
             height: 43px;
             display: grid;
             place-items: center;
-            background: linear-gradient(135deg, #3268ec, #2047b7);
+            background: linear-gradient(145deg, #3568f5, #2448c8);
             color: #fff;
             border-radius: 13px;
             font-size: 23px;
             box-shadow: 0 5px 12px rgba(36, 87, 214, .18);
         }
+        .brand-icon svg { width: 24px; height: 24px; }
 
         .brand-name {
             font-size: 21px;
@@ -607,7 +608,7 @@
         <div class="topbar-inner">
             <a href="/admin-dashboard/" class="brand">
                 <span class="brand-icon">
-                    <i class="bi bi-buildings"></i>
+                    {% include 'core/partials/_brand_logo.html' %}
                 </span>
                 <span>
                     <span class="brand-name d-block">WorkEase</span>

@@ -55,9 +55,11 @@
             justify-content: center;
             width: 36px;
             height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 11px;
+            background: linear-gradient(145deg, #3568f5, #2448c8);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
         }
+        .brand-icon svg { width: 22px; height: 22px; }
         .btn-topbar {
             background: rgba(255,255,255,0.12);
             color: #fff;
@@ -111,7 +113,7 @@
 <header class="topbar">
     <div class="container-fluid px-4 topbar-inner">
         <a href="{% url 'ats_dashboard' %}" class="brand">
-            <span class="brand-icon"><i class="bi bi-file-earmark-person-fill"></i></span>
+            <span class="brand-icon">{% include 'core/partials/_brand_logo.html' %}</span>
             <span>WorkEase <span class="fw-normal opacity-75">/ Resume Screening</span></span>
         </a>
         <div class="d-flex align-items-center gap-2 flex-wrap">
