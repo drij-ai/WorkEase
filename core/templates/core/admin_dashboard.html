@@ -625,28 +625,22 @@
               <div class="section-caption">Common daily tasks</div>
             </div>
             <div class="row g-2">
-              <div class="col-6 col-md-3">
+              <div class="col-12 col-sm-4">
                 <a href="{% url 'admin_attendance_add' %}" class="quick-action">
                   <span class="action-icon icon-green"><i class="bi bi-calendar-plus-fill"></i></span>
                   <span>Add Attendance</span>
                 </a>
               </div>
-              <div class="col-6 col-md-3">
+              <div class="col-12 col-sm-4">
                 <a href="{% url 'admin_regularizations' %}" class="quick-action">
                   <span class="action-icon icon-amber"><i class="bi bi-clock-history"></i></span>
                   <span>Regularizations{% if pending_regularizations_count %} ({{ pending_regularizations_count }}){% endif %}</span>
                 </a>
               </div>
-              <div class="col-6 col-md-3">
+              <div class="col-12 col-sm-4">
                 <a href="{% url 'payroll_add' %}" class="quick-action">
                   <span class="action-icon icon-purple"><i class="bi bi-receipt"></i></span>
                   <span>Create Payroll</span>
-                </a>
-              </div>
-              <div class="col-6 col-md-3">
-                <a href="{% url 'ats_dashboard' %}" class="quick-action">
-                  <span class="action-icon icon-blue"><i class="bi bi-file-earmark-person-fill"></i></span>
-                  <span>Resume Screening</span>
                 </a>
               </div>
             </div>
@@ -673,7 +667,6 @@
         <a href="{% url 'admin_dashboard' %}" class="active"><span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span><span>Dashboard</span></a>
         <a href="{% url 'employee_list' %}"><span class="menu-icon"><i class="bi bi-people-fill"></i></span><span>Employees</span></a>
         <a href="{% url 'user_management' %}"><span class="menu-icon"><i class="bi bi-person-badge-fill"></i></span><span>Users</span></a>
-        <a href="{% url 'ats_dashboard' %}"><span class="menu-icon"><i class="bi bi-file-earmark-person-fill"></i></span><span>Resume Screening</span></a>
 
         <div class="menu-heading">OPERATIONS</div>
         <a href="{% url 'attendance_list' %}"><span class="menu-icon"><i class="bi bi-calendar-check-fill"></i></span><span>Attendance</span></a>
