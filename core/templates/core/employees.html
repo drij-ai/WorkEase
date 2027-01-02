@@ -553,6 +553,10 @@
 
 <body>
 
+<div class="container-fluid app-shell px-0">
+  <div class="row g-0">
+    <div class="col-lg-10 main-area">
+
 <nav class="topbar">
     <div class="container-fluid px-3 px-md-4">
         <div class="topbar-inner">
@@ -566,13 +570,17 @@
 
             <div class="topbar-right">
                 <div class="welcome-text">
-                    Welcome back, <strong>drij@savaj</strong>
+                    Welcome back, <strong>{{ request.user.username }}</strong>
                 </div>
 
                 <a href="{% url 'admin_dashboard' %}" class="btn-dashboard">
                     <i class="bi bi-grid-1x2-fill"></i>
                     <span>Dashboard</span>
                 </a>
+
+                <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu" aria-controls="adminSidebar" aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
             </div>
 
         </div>
@@ -905,6 +913,11 @@ document.addEventListener("DOMContentLoaded", function () {
     searchInput.addEventListener("input", filterEmployees);
 });
 </script>
+
+    </div>
+    {% include 'core/partials/_admin_sidebar.html' %}
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 </body>

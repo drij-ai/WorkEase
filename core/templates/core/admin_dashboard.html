@@ -446,7 +446,6 @@
   </style>
 </head>
 <body>
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
 <div class="container-fluid app-shell px-0">
   <div class="row g-0">
@@ -625,22 +624,28 @@
               <div class="section-caption">Common daily tasks</div>
             </div>
             <div class="row g-2">
-              <div class="col-12 col-sm-4">
+              <div class="col-6 col-md-3">
                 <a href="{% url 'admin_attendance_add' %}" class="quick-action">
                   <span class="action-icon icon-green"><i class="bi bi-calendar-plus-fill"></i></span>
                   <span>Add Attendance</span>
                 </a>
               </div>
-              <div class="col-12 col-sm-4">
+              <div class="col-6 col-md-3">
                 <a href="{% url 'admin_regularizations' %}" class="quick-action">
                   <span class="action-icon icon-amber"><i class="bi bi-clock-history"></i></span>
                   <span>Regularizations{% if pending_regularizations_count %} ({{ pending_regularizations_count }}){% endif %}</span>
                 </a>
               </div>
-              <div class="col-12 col-sm-4">
+              <div class="col-6 col-md-3">
                 <a href="{% url 'payroll_add' %}" class="quick-action">
                   <span class="action-icon icon-purple"><i class="bi bi-receipt"></i></span>
                   <span>Create Payroll</span>
+                </a>
+              </div>
+              <div class="col-6 col-md-3">
+                <a href="{% url 'admin_biometric_list' %}" class="quick-action">
+                  <span class="action-icon icon-blue"><i class="bi bi-fingerprint"></i></span>
+                  <span>Biometric Devices</span>
                 </a>
               </div>
             </div>
@@ -653,86 +658,11 @@
       </footer>
     </main>
 
-    <!-- Right-Side Navigation Sidebar -->
-    <aside class="col-lg-2 sidebar" id="adminSidebar">
-      <div class="sidebar-header">
-        <span class="sidebar-title">Menu</span>
-        <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close menu">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </div>
-
-      <nav aria-label="Admin navigation">
-        <div class="menu-heading">WORKFORCE</div>
-        <a href="{% url 'admin_dashboard' %}" class="active"><span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span><span>Dashboard</span></a>
-        <a href="{% url 'employee_list' %}"><span class="menu-icon"><i class="bi bi-people-fill"></i></span><span>Employees</span></a>
-        <a href="{% url 'user_management' %}"><span class="menu-icon"><i class="bi bi-person-badge-fill"></i></span><span>Users</span></a>
-
-        <div class="menu-heading">OPERATIONS</div>
-        <a href="{% url 'attendance_list' %}"><span class="menu-icon"><i class="bi bi-calendar-check-fill"></i></span><span>Attendance</span></a>
-        <a href="{% url 'admin_regularizations' %}"><span class="menu-icon"><i class="bi bi-clock-history"></i></span><span>Regularization{% if pending_regularizations_count %} <span class="badge bg-warning text-dark ms-1" style="font-size:10px;">{{ pending_regularizations_count }}</span>{% endif %}</span></a>
-        <a href="{% url 'admin_leave_list' %}"><span class="menu-icon"><i class="bi bi-calendar-minus-fill"></i></span><span>Leave</span></a>
-        <a href="{% url 'admin_payroll_list' %}"><span class="menu-icon"><i class="bi bi-cash-stack"></i></span><span>Payroll</span></a>
-
-        <div class="menu-heading">SETTINGS</div>
-        <a href="{% url 'work_location_list' %}"><span class="menu-icon"><i class="bi bi-geo-alt-fill"></i></span><span>Work Locations</span></a>
-        <a href="{% url 'admin_biometric_list' %}"><span class="menu-icon"><i class="bi bi-fingerprint"></i></span><span>Biometric Devices</span></a>
-        <a href="{% url 'holiday_list' %}"><span class="menu-icon"><i class="bi bi-calendar-event-fill"></i></span><span>Holidays</span></a>
-
-        <div class="menu-heading mt-auto">ACCOUNT</div>
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button type="submit" class="menu-logout">
-            <span class="menu-icon"><i class="bi bi-box-arrow-right"></i></span><span>Logout</span>
-          </button>
-        </form>
-      </nav>
-    </aside>
+    {% include 'core/partials/_admin_sidebar.html' %}
 
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const toggleBtn = document.getElementById("mobileMenuToggle");
-    const closeBtn = document.getElementById("sidebarCloseBtn");
-    const sidebar = document.getElementById("adminSidebar");
-    const backdrop = document.getElementById("sidebarBackdrop");
-
-    if (!toggleBtn || !sidebar) return;
-
-    function openSidebar() {
-        sidebar.classList.add("mobile-open");
-        if (backdrop) backdrop.classList.add("show");
-        toggleBtn.setAttribute("aria-expanded", "true");
-    }
-
-    function closeSidebar() {
-        sidebar.classList.remove("mobile-open");
-        if (backdrop) backdrop.classList.remove("show");
-        toggleBtn.setAttribute("aria-expanded", "false");
-    }
-
-    toggleBtn.addEventListener("click", function () {
-        if (sidebar.classList.contains("mobile-open")) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
-    });
-
-    if (closeBtn) closeBtn.addEventListener("click", closeSidebar);
-    if (backdrop) backdrop.addEventListener("click", closeSidebar);
-
-    document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeSidebar();
-    });
-
-    window.addEventListener("resize", function () {
-        if (window.innerWidth > 991.98) closeSidebar();
-    });
-});
-</script>
 </body>
 </html>

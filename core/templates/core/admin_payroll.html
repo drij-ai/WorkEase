@@ -603,6 +603,10 @@
 
 <body>
 
+<div class="container-fluid app-shell px-0">
+  <div class="row g-0">
+    <div class="col-lg-10 main-area">
+
 <header class="topbar">
     <div class="container-fluid px-3 px-lg-4">
         <div class="topbar-inner">
@@ -618,7 +622,7 @@
 
             <div class="topbar-right">
                 <div class="welcome-text">
-                    Welcome back, <strong>Admin</strong>
+                    Welcome back, <strong>{{ request.user.username }}</strong>
                 </div>
                 <a href="{% url 'run_migrations' %}"
                    class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1 rounded-3 px-2 py-1 text-decoration-none"
@@ -631,6 +635,9 @@
                     <i class="bi bi-grid-1x2-fill"></i>
                     <span>Dashboard</span>
                 </a>
+                <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu" aria-controls="adminSidebar" aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
             </div>
         </div>
     </div>
@@ -1017,6 +1024,10 @@
 
 </main>
 
+    </div>
+    {% include 'core/partials/_admin_sidebar.html' %}
+  </div>
+</div>
 
 <!-- Payment Simulation Modal for Development & Testing -->
 <div class="modal fade" id="paymentSimModal" tabindex="-1" aria-labelledby="paymentSimModalLabel" aria-hidden="true">

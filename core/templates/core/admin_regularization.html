@@ -180,6 +180,10 @@
 </head>
 <body>
 
+<div class="container-fluid app-shell px-0">
+  <div class="row g-0">
+    <div class="col-lg-10 main-area">
+
     <header class="topbar">
         <div class="container-fluid px-4 topbar-inner">
             <a href="/admin-dashboard/" class="brand">
@@ -194,6 +198,9 @@
                 <a href="/admin-dashboard/" class="btn-topbar">
                     <i class="bi bi-speedometer2"></i> Dashboard
                 </a>
+                <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu" aria-controls="adminSidebar" aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
             </div>
         </div>
     </header>
@@ -430,6 +437,11 @@
         </div>
 
     </main>
+
+    </div>
+    {% include 'core/partials/_admin_sidebar.html' %}
+  </div>
+</div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

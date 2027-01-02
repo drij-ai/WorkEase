@@ -1,0 +1,298 @@
+<style>
+  .app-shell { min-height: 100vh; }
+
+  .main-area {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Right-Side Admin Navigation Sidebar */
+  .sidebar {
+    background: linear-gradient(180deg, #102a4c, #0b1d35);
+    color: #e8eef8;
+    padding: 18px 14px !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) rgba(10, 25, 48, 0.6);
+  }
+
+  @media (min-width: 992px) {
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      align-self: flex-start;
+    }
+  }
+
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-track { background: rgba(10, 25, 48, 0.6); border-radius: 6px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); border-radius: 6px; }
+  .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.5); }
+
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-bottom: 12px;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px 14px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .sidebar-title {
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #9bb1cf;
+  }
+
+  .sidebar-close-btn {
+    display: none;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .sidebar .menu-heading {
+    padding: 12px 10px 6px;
+    color: #8fa6c5;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.15px;
+  }
+
+  .sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 11px;
+    margin: 3px 0;
+    border-radius: 9px;
+    color: #c8d5e8;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 550;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  }
+
+  .sidebar a:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    transform: translateX(-2px);
+  }
+
+  .sidebar a.active {
+    background: linear-gradient(90deg, #2e76ef, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 5px 14px rgba(37, 99, 235, 0.25);
+  }
+
+  .sidebar .menu-icon {
+    width: 20px;
+    display: inline-flex;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 15px;
+    color: inherit;
+  }
+
+  .sidebar .menu-logout {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 11px;
+    margin-top: 4px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #fecaca;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 9px;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .sidebar .menu-logout:hover {
+    background: rgba(239, 68, 68, 0.24);
+    color: #ffffff;
+  }
+
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 29, 53, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 1040;
+  }
+  .sidebar-backdrop.show { display: block; }
+
+  .mobile-menu-toggle {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    background: #ffffff;
+    color: #102a4c;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (max-width: 991.98px) {
+    .sidebar {
+      display: none;
+    }
+
+    .sidebar.mobile-open {
+      display: block;
+      position: fixed;
+      z-index: 1050;
+      top: 0;
+      right: 0;
+      left: auto;
+      width: min(300px, 85vw);
+      height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      box-shadow: -12px 0 35px rgba(15, 42, 76, 0.35);
+    }
+
+    .sidebar-close-btn {
+      display: inline-flex;
+    }
+
+    .mobile-menu-toggle {
+      display: inline-flex;
+    }
+  }
+</style>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="col-lg-2 sidebar" id="adminSidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">Menu</span>
+    <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close menu">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  {% with current_url=request.resolver_match.url_name %}
+  <nav aria-label="Admin navigation">
+    <div class="menu-heading">WORKFORCE</div>
+    <a href="{% url 'admin_dashboard' %}" class="{% if current_url == 'admin_dashboard' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span><span>Dashboard</span>
+    </a>
+    <a href="{% url 'employee_list' %}" class="{% if current_url == 'employee_list' or current_url == 'employee_add' or current_url == 'employee_edit' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-people-fill"></i></span><span>Employees</span>
+    </a>
+    <a href="{% url 'user_management' %}" class="{% if current_url == 'user_management' or current_url == 'user_add' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-person-badge-fill"></i></span><span>Users</span>
+    </a>
+
+    <div class="menu-heading">OPERATIONS</div>
+    <a href="{% url 'attendance_list' %}" class="{% if current_url == 'attendance_list' or current_url == 'admin_attendance_add' or current_url == 'admin_attendance_edit' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-calendar-check-fill"></i></span><span>Attendance</span>
+    </a>
+    <a href="{% url 'admin_regularizations' %}" class="{% if current_url == 'admin_regularizations' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-clock-history"></i></span>
+      <span>Regularization{% if pending_regularizations_count %} <span class="badge bg-warning text-dark ms-1" style="font-size:10px;">{{ pending_regularizations_count }}</span>{% endif %}</span>
+    </a>
+    <a href="{% url 'admin_leave_list' %}" class="{% if current_url == 'admin_leave_list' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-calendar-minus-fill"></i></span><span>Leave</span>
+    </a>
+    <a href="{% url 'admin_payroll_list' %}" class="{% if current_url == 'admin_payroll_list' or current_url == 'payroll_add' or current_url == 'payroll_edit' or current_url == 'payroll_delete' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-cash-stack"></i></span><span>Payroll</span>
+    </a>
+
+    <div class="menu-heading">SETTINGS</div>
+    <a href="{% url 'work_location_list' %}" class="{% if current_url == 'work_location_list' or current_url == 'work_location_add' or current_url == 'work_location_edit' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-geo-alt-fill"></i></span><span>Work Locations</span>
+    </a>
+    <a href="{% url 'admin_biometric_list' %}" class="{% if current_url == 'admin_biometric_list' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-fingerprint"></i></span><span>Biometric Devices</span>
+    </a>
+    <a href="{% url 'holiday_list' %}" class="{% if current_url == 'holiday_list' or current_url == 'holiday_add' or current_url == 'holiday_edit' or current_url == 'holiday_delete' %}active{% endif %}">
+      <span class="menu-icon"><i class="bi bi-calendar-event-fill"></i></span><span>Holidays</span>
+    </a>
+
+    <div class="menu-heading mt-auto">ACCOUNT</div>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="menu-logout">
+        <span class="menu-icon"><i class="bi bi-box-arrow-right"></i></span><span>Logout</span>
+      </button>
+    </form>
+  </nav>
+  {% endwith %}
+</aside>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const toggleBtn = document.getElementById("mobileMenuToggle");
+    const closeBtn = document.getElementById("sidebarCloseBtn");
+    const sidebar = document.getElementById("adminSidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+
+    if (!toggleBtn || !sidebar) return;
+
+    function openSidebar() {
+        sidebar.classList.add("mobile-open");
+        if (backdrop) backdrop.classList.add("show");
+        toggleBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove("mobile-open");
+        if (backdrop) backdrop.classList.remove("show");
+        toggleBtn.setAttribute("aria-expanded", "false");
+    }
+
+    toggleBtn.addEventListener("click", function () {
+        if (sidebar.classList.contains("mobile-open")) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    });
+
+    if (closeBtn) closeBtn.addEventListener("click", closeSidebar);
+    if (backdrop) backdrop.addEventListener("click", closeSidebar);
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeSidebar();
+    });
+
+    window.addEventListener("resize", function () {
+        if (window.innerWidth > 991.98) closeSidebar();
+    });
+});
+</script>

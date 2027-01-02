@@ -361,6 +361,10 @@
 
 <body>
 
+<div class="container-fluid app-shell px-0">
+  <div class="row g-0">
+    <div class="col-lg-10 main-area">
+
 <nav class="topbar">
     <div class="container-fluid px-3 px-md-4 d-flex align-items-center justify-content-between">
         <a class="brand" href="{% url 'admin_dashboard' %}">
@@ -376,6 +380,9 @@
                 <small class="d-block" style="opacity:.75;">Welcome back,</small>
                 <strong>{{ request.user.username }}</strong>
             </span>
+            <button type="button" class="mobile-menu-toggle ms-2" id="mobileMenuToggle" aria-label="Open menu" aria-controls="adminSidebar" aria-expanded="false">
+                <i class="bi bi-list"></i>
+            </button>
         </div>
     </div>
 </nav>
@@ -660,6 +667,11 @@
     </div>
 
 </main>
+
+    </div>
+    {% include 'core/partials/_admin_sidebar.html' %}
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
